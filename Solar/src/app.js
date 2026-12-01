@@ -268,8 +268,25 @@ const PATH_TO_TAB = {
   '/normas': 'norms',
 };
 
+function detectBasePath() {
+  let p = (window.location.pathname || '/').replace(/\/index\.html$/i, '').replace(/\/+$/, '');
+  for (const route of Object.keys(PATH_TO_TAB)) {
+    if (route !== '/' && p.endsWith(route)) {
+      p = p.slice(0, -route.length);
+      break;
+    }
+  }
+  return p;
+}
+
+const BASE_PATH = detectBasePath();
+
 function getTabFromPathname(pathname) {
-  const normalized = (pathname || '/').replace(/\/+$/, '') || '/';
+  let normalized = (pathname || '/').replace(/\/index\.html$/i, '').replace(/\/+$/, '');
+  if (BASE_PATH && normalized.startsWith(BASE_PATH)) {
+    normalized = normalized.slice(BASE_PATH.length);
+  }
+  normalized = normalized || '/';
   return PATH_TO_TAB[normalized] || 'home';
 }
 
@@ -278,9 +295,9 @@ function switchTab(tabName, { pushHistory = true } = {}) {
   state.activeTab = resolvedTab;
 
   if (pushHistory && window.location.protocol !== 'file:') {
-    const targetPath = TAB_TO_PATH[resolvedTab];
+    const targetPath = `${BASE_PATH}${TAB_TO_PATH[resolvedTab]}`;
     const currentPath = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
-    if (currentPath !== targetPath) {
+    if (currentPath !== (targetPath.replace(/\/+$/, '') || '/')) {
       window.history.pushState({ tab: resolvedTab }, '', targetPath);
     }
   }
