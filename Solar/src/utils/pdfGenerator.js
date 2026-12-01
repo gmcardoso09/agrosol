@@ -120,7 +120,7 @@ export function downloadSimulationPdf(calc, lead) {
     inputs.includeSelfCleaning
       ? `- Kit Autolimpante Integrado INCLUIDO: evita ate ${money(financial.dustLossAvoidedAnnualR)}/ano de perda por poeira rural.`
       : '- Kit Autolimpante Opcional disponivel para manter geracao maxima sob poeira intensa no campo.',
-    '- Arquitetura pronta para expansao com modulo de Blindagem contra Apagoes (Baterias LiFePO4 + Chave ATS).',
+    '- Monitoramento remoto da geracao pelo inversor para acompanhamento de desempenho.',
   ];
 
   bullets.forEach((line) => {

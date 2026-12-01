@@ -38,7 +38,12 @@ const state = {
   includeSelfCleaning: true,
   simultaneousRatio: 0.55,
   // UI
-  activeTab: 'home',       // 'home' | 'location' | 'simulator' | 'reports'
+  activeTab: 'home',       // 'home' | 'simulator' | 'reports' | 'engineering' | 'norms'
+  wizardStep: 1,           // 1: Local | 2: Telhado | 3: Fonte | 4: Parâmetros | 5: Resultados
+  roofSource: 'satellite', // 'satellite' | 'drone' | 'manual'
+  satRoofMetrics: null,
+  droneRoofMetrics: null,
+  manualRoofMetrics: null,
   locInputMode: 'address', // 'address' | 'gmaps'
   simMode: 'day',
   activeTooltip: null,
@@ -248,10 +253,9 @@ function kpiCardsHtml(calc) {
   `;
 }
 
-// Rotas SPA por aba (/simulador, /localizacao, /graficos, /engenharia, /normas)
+// Rotas SPA por aba (/simulador, /graficos, /engenharia, /normas)
 const TAB_TO_PATH = {
   home: '/',
-  location: '/localizacao',
   simulator: '/simulador',
   reports: '/graficos',
   engineering: '/engenharia',
@@ -261,7 +265,7 @@ const TAB_TO_PATH = {
 const PATH_TO_TAB = {
   '/': 'home',
   '/inicio': 'home',
-  '/localizacao': 'location',
+  '/localizacao': 'simulator',
   '/simulador': 'simulator',
   '/graficos': 'reports',
   '/engenharia': 'engineering',
@@ -314,7 +318,7 @@ function switchTab(tabName, { pushHistory = true } = {}) {
   // Destaca o botão "Ferramentas" quando uma ferramenta estiver aberta
   const toolsTrigger = document.getElementById('tools-dropdown-btn');
   if (toolsTrigger) {
-    const isToolTab = resolvedTab === 'location' || resolvedTab === 'simulator' || resolvedTab === 'reports';
+    const isToolTab = resolvedTab === 'simulator' || resolvedTab === 'reports';
     toolsTrigger.classList.toggle('has-active-child', isToolTab);
   }
 
@@ -324,8 +328,8 @@ function switchTab(tabName, { pushHistory = true } = {}) {
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
 
-  // Garante que o Leaflet recalcule o tamanho do mapa satélite ao abrir a aba de Localização
-  if (resolvedTab === 'location' && mapPicker) {
+  // Garante que o Leaflet recalcule o tamanho do mapa satélite ao abrir o Simulador
+  if (resolvedTab === 'simulator' && mapPicker) {
     mapPicker.invalidateSize();
   }
 }
@@ -498,8 +502,294 @@ function updateApp() {
   renderGenerationChart(document.getElementById('chart-generation'), latestCalc);
   renderPaybackChart(document.getElementById('chart-payback'), latestCalc);
 
+  const wizGen = document.getElementById('wizard-chart-generation');
+  const wizPb = document.getElementById('wizard-chart-payback');
+  if (wizGen) renderGenerationChart(wizGen, latestCalc);
+  if (wizPb) renderPaybackChart(wizPb, latestCalc);
+
   if (roofAnalyzer) {
     roofAnalyzer.refreshComparison();
+  }
+  renderWizardPanels(latestCalc);
+}
+
+const SOURCE_LABELS = {
+  satellite: 'Medição por satélite',
+  drone: 'Foto de drone / imagem',
+  manual: 'Medidas informadas',
+};
+
+function getActiveRoofMetrics() {
+  if (state.roofSource === 'satellite') return state.satRoofMetrics;
+  if (state.roofSource === 'drone') return state.droneRoofMetrics;
+  if (state.roofSource === 'manual') return state.manualRoofMetrics;
+  return null;
+}
+
+function syncActiveRoofFromSource() {
+  const active = getActiveRoofMetrics();
+  state.roofImageResult = active;
+  if (active) {
+    state.azimuthDeg = active.detectedAzimuthDeg;
+    state.tiltDeg = active.recommendedTiltDeg;
+    state.orientationSource = `${SOURCE_LABELS[state.roofSource]} (${active.totalRoofAreaM2} m² totais / ${active.usableAreaM2} m² úteis)`;
+  } else {
+    applyAutoOrientationFromLocation(state.lat);
+  }
+}
+
+function buildRoofLimitAlertHtml(r, calc) {
+  if (!r || !calc) return '';
+  const requiredModules = calc.sizing.moduleCount;
+  const requiredAreaM2 = calc.sizing.roofAreaM2;
+  const maxModulesFit = Math.max(0, Math.floor(r.usableAreaM2 / Math.max(1, calc.inputs.moduleSpec.areaM2)));
+  const fits = maxModulesFit >= requiredModules;
+  const deficit = Math.max(0, requiredModules - maxModulesFit);
+  const surplus = Math.max(0, maxModulesFit - requiredModules);
+
+  return fits
+    ? `
+      <div class="roof-limit-alert is-ok" role="status">
+        <div class="roof-limit-alert-head">
+          <span class="roof-limit-badge">Capacidade Compatível</span>
+          <strong>Telhado comporta os ${requiredModules} módulos dimensionados</strong>
+        </div>
+        <p>
+          Área útil medida de <strong>${r.usableAreaM2.toFixed(1)} m²</strong> (capacidade para até <strong>${maxModulesFit} módulos</strong>, folga de ${surplus} módulos frente à demanda de ${requiredAreaM2.toFixed(1)} m²).
+        </p>
+      </div>
+    `
+    : `
+      <div class="roof-limit-alert" role="alert">
+        <div class="roof-limit-alert-head">
+          <span class="roof-limit-badge">Alerta • Fator Limitante</span>
+          <strong>Área útil insuficiente para o sistema dimensionado (-${deficit} módulos)</strong>
+        </div>
+        <p>
+          O telhado medido possui <strong>${r.usableAreaM2.toFixed(1)} m² úteis</strong> (máximo de <strong>${maxModulesFit} módulos</strong>), enquanto o consumo atual exige <strong>${requiredModules} módulos</strong> (${requiredAreaM2.toFixed(1)} m²). Considere incluir um telhado anexo, estrutura de solo ou ajustar a potência do projeto.
+        </p>
+      </div>
+    `;
+}
+
+function buildRoofStatsHtml(r, calc) {
+  if (!r || !calc) return '';
+  const requiredModules = calc.sizing.moduleCount;
+  const maxModulesFit = Math.max(0, Math.floor(r.usableAreaM2 / Math.max(1, calc.inputs.moduleSpec.areaM2)));
+  const fits = maxModulesFit >= requiredModules;
+  const deficit = Math.max(0, requiredModules - maxModulesFit);
+
+  return `
+    <div class="roof-result-panel">
+      <div class="roof-result-grid">
+        <div class="roof-stat">
+          <span>Área Total do Telhado</span>
+          <strong>${r.totalRoofAreaM2.toFixed(1)} m²</strong>
+          <small>~${r.dimensionsM.width}m × ${r.dimensionsM.length}m${r.perimeterM ? ` (Perímetro ${r.perimeterM} m)` : ''}</small>
+        </div>
+        <div class="roof-stat">
+          <span>Área Útil p/ Placas</span>
+          <strong>${r.usableAreaM2.toFixed(1)} m²</strong>
+          <small>-15% recuos de segurança NBR 17193</small>
+        </div>
+        <div class="roof-stat">
+          <span>Orientação</span>
+          <strong>${r.detectedOrientationLabel}</strong>
+          <small>Aplicada automaticamente no cálculo</small>
+        </div>
+        <div class="roof-stat ${fits ? 'stat-ok' : 'stat-warn'}">
+          <span>Capacidade do Telhado</span>
+          <strong>Até ${maxModulesFit} módulos</strong>
+          <small>${fits ? `Comporta os ${requiredModules} módulos` : `Fator limitante: faltam ${deficit} módulos`}</small>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderWizardPanels(calc) {
+  // Etapa 2: medição em tempo real no mapa satélite
+  const satBox = document.getElementById('sat-roof-result-box');
+  if (satBox) {
+    if (state.wizardStep === 2 && state.satRoofMetrics) {
+      satBox.innerHTML = buildRoofLimitAlertHtml(state.satRoofMetrics, calc) + buildRoofStatsHtml(state.satRoofMetrics, calc);
+    } else {
+      satBox.innerHTML = '';
+    }
+  }
+
+  // Etapa 3: status de cada fonte
+  const satStatus = document.getElementById('source-sat-status');
+  if (satStatus) {
+    satStatus.textContent = state.satRoofMetrics
+      ? `${state.satRoofMetrics.totalRoofAreaM2.toFixed(1)} m² (${state.satRoofMetrics.usableAreaM2.toFixed(1)} m² úteis)`
+      : 'Nenhum contorno desenhado';
+  }
+  const droneStatus = document.getElementById('source-drone-status');
+  if (droneStatus) {
+    droneStatus.textContent = state.droneRoofMetrics
+      ? `${state.droneRoofMetrics.totalRoofAreaM2.toFixed(1)} m² (${state.droneRoofMetrics.usableAreaM2.toFixed(1)} m² úteis)`
+      : 'Nenhuma imagem medida';
+  }
+  const manualStatus = document.getElementById('source-manual-status');
+  if (manualStatus) {
+    manualStatus.textContent = state.manualRoofMetrics
+      ? `${state.manualRoofMetrics.totalRoofAreaM2.toFixed(1)} m² (${state.manualRoofMetrics.usableAreaM2.toFixed(1)} m² úteis)`
+      : 'Nenhuma medida informada';
+  }
+
+  // Radio cards ativos + painéis de detalhe
+  document.querySelectorAll('.source-option').forEach((label) => {
+    const inp = label.querySelector('input[name="roof-source"]');
+    const isSel = inp && inp.value === state.roofSource;
+    label.classList.toggle('is-selected', Boolean(isSel));
+    if (inp) inp.checked = Boolean(isSel);
+  });
+
+  document.querySelectorAll('[data-source-detail]').forEach((el) => {
+    el.hidden = el.dataset.sourceDetail !== state.roofSource;
+  });
+
+  // Detalhe da fonte Satélite na Etapa 3
+  const satDetail = document.getElementById('source-sat-detail');
+  if (satDetail) {
+    if (state.satRoofMetrics) {
+      satDetail.innerHTML = `
+        <div class="source-empty-box">
+          <p><strong>Contorno do satélite pronto:</strong> ${state.satRoofMetrics.totalRoofAreaM2.toFixed(1)} m² totais (${state.satRoofMetrics.usableAreaM2.toFixed(1)} m² úteis), orientação ${state.satRoofMetrics.detectedOrientationLabel}.</p>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-edit-sat-step2">Editar desenho na Etapa 2</button>
+        </div>
+      `;
+      document.getElementById('btn-edit-sat-step2')?.addEventListener('click', () => goToWizardStep(2));
+    } else {
+      satDetail.innerHTML = `
+        <div class="source-empty-box">
+          <p>Nenhum contorno foi desenhado no mapa satélite ainda. Você pode voltar à Etapa 2 para desenhar, escolher foto de drone/medidas informadas, ou seguir sem restrição de telhado.</p>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-go-sat-step2">Voltar à Etapa 2 e desenhar</button>
+        </div>
+      `;
+      document.getElementById('btn-go-sat-step2')?.addEventListener('click', () => goToWizardStep(2));
+    }
+  }
+
+  // Resumo da medição ativa na Etapa 3
+  const sourceSummary = document.getElementById('roof-source-summary');
+  if (sourceSummary) {
+    const active = getActiveRoofMetrics();
+    if (active) {
+      sourceSummary.innerHTML = buildRoofLimitAlertHtml(active, calc) + buildRoofStatsHtml(active, calc);
+    } else {
+      sourceSummary.innerHTML = '';
+    }
+  }
+
+  // Etapa 5: Alerta de fator limitante no topo dos resultados
+  const resultsAlert = document.getElementById('results-limit-alert');
+  if (resultsAlert) {
+    const active = getActiveRoofMetrics();
+    resultsAlert.innerHTML = active ? buildRoofLimitAlertHtml(active, calc) : '';
+  }
+
+  syncWizardStepperAndNav();
+}
+
+function syncWizardStepperAndNav() {
+  const step = state.wizardStep;
+
+  document.querySelectorAll('.wizard-panel[data-step]').forEach((panel) => {
+    panel.hidden = Number(panel.dataset.step) !== step;
+  });
+
+  const mapStage = document.getElementById('wizard-map-stage');
+  if (mapStage) {
+    mapStage.hidden = step !== 1 && step !== 2;
+  }
+
+  document.querySelectorAll('.wizard-step-btn[data-step-target]').forEach((btn) => {
+    const num = Number(btn.dataset.stepTarget);
+    btn.classList.toggle('is-active', num === step);
+    btn.classList.toggle('is-done', num < step);
+    if (num === step) btn.setAttribute('aria-current', 'step');
+    else btn.removeAttribute('aria-current');
+  });
+
+  const prevBtn = document.getElementById('wizard-prev-btn');
+  const nextBtn = document.getElementById('wizard-next-btn');
+  const statusEl = document.getElementById('wizard-nav-status');
+
+  if (prevBtn) {
+    prevBtn.disabled = step <= 1;
+    prevBtn.style.visibility = step <= 1 ? 'hidden' : 'visible';
+  }
+
+  const nextLabels = {
+    1: 'Avançar: Desenhar telhado →',
+    2: 'Avançar: Fonte das medidas →',
+    3: 'Avançar: Informações e parâmetros →',
+    4: 'Ver resultados →',
+  };
+
+  if (nextBtn) {
+    if (step >= 5) {
+      nextBtn.style.display = 'none';
+    } else {
+      nextBtn.style.display = '';
+      nextBtn.textContent = nextLabels[step] || 'Avançar →';
+    }
+  }
+
+  if (statusEl) {
+    const activeRoof = getActiveRoofMetrics();
+    const roofNote = activeRoof ? ` • Telhado: ${activeRoof.usableAreaM2.toFixed(1)} m² úteis` : '';
+    statusEl.textContent = `Etapa ${step} de 5 • ${state.locationLabel}${roofNote}`;
+  }
+}
+
+function goToWizardStep(step) {
+  const target = Math.min(5, Math.max(1, Number(step) || 1));
+  state.wizardStep = target;
+
+  syncWizardStepperAndNav();
+
+  if (mapPicker) {
+    if (target === 1) {
+      mapPicker.setToolMode('pin');
+      mapPicker.invalidateSize();
+    } else if (target === 2) {
+      mapPicker.setToolMode('roof');
+      mapPicker.moveTo(state.lat, state.lon, true, 19);
+      mapPicker.invalidateSize();
+    }
+  }
+
+  renderWizardPanels(latestCalc);
+  document.getElementById('simulador')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function updateMapToolUI({ toolMode, canUndo, vertexCount, lineCount, hasPendingLine }) {
+  document.querySelectorAll('[data-map-tool]').forEach((btn) => {
+    btn.classList.toggle('btn-tool-active', btn.dataset.mapTool === toolMode);
+  });
+
+  const undoBtn = document.getElementById('btn-map-undo');
+  if (undoBtn) undoBtn.disabled = !canUndo;
+
+  const hint = document.getElementById('map-tool-hint');
+  if (!hint) return;
+
+  if (state.wizardStep === 1) {
+    hint.textContent = 'Clique sobre a propriedade no mapa satélite ou busque um endereço acima. Depois clique em "Avançar: Desenhar telhado".';
+  } else if (toolMode === 'roof') {
+    hint.textContent =
+      vertexCount < 3
+        ? `Clique nos cantos do telhado sobre o satélite (${vertexCount} ponto(s) marcado(s), mínimo 3). Use Voltar ou Ctrl+Z para desfazer.`
+        : `Contorno com ${vertexCount} pontos marcado. Ajuste os pontos, adicione linhas auxiliares ou avance para a Etapa 3.`;
+  } else if (toolMode === 'line') {
+    hint.textContent = hasPendingLine
+      ? 'Clique no ponto final da linha no mapa (ou pressione Ctrl+Z para voltar).'
+      : `Modo Adicionar Linhas: clique no ponto inicial e final para medir distâncias (${lineCount} linha(s) desenhada(s)).`;
+  } else {
+    hint.textContent = 'Clique sobre a propriedade no mapa para posicionar o marcador.';
   }
 }
 
@@ -543,65 +833,9 @@ function renderAddressDropdown(items) {
       applyAutoOrientationFromLocation(chosen.lat);
       mapPicker.moveTo(chosen.lat, chosen.lon, true, 18);
       loadNasaClimatologyForCoords(chosen.lat, chosen.lon);
-      showSatelliteRoofPrompt(state.locationLabel, state.lat, state.lon);
       updateApp();
     });
   });
-}
-
-/**
- * Exibe a pergunta amigável para usar a imagem de satélite do local selecionado como foto do telhado.
- */
-function showSatelliteRoofPrompt(label, lat, lon) {
-  const promptEl = document.getElementById('satellite-roof-prompt');
-  const locEl = document.getElementById('sat-prompt-location');
-  const useBtn = document.getElementById('btn-use-sat-roof');
-  if (!promptEl || !locEl || !useBtn) return;
-
-  locEl.textContent = `${label} (${lat.toFixed(5)}, ${lon.toFixed(5)}) — Imagem satélite de alta resolução`;
-  useBtn.disabled = false;
-  useBtn.textContent = 'Usar imagem de satélite';
-  promptEl.style.display = 'flex';
-}
-
-function hideSatelliteRoofPrompt() {
-  const promptEl = document.getElementById('satellite-roof-prompt');
-  if (promptEl) promptEl.style.display = 'none';
-}
-
-async function captureCurrentLocationAsRoofPhoto() {
-  const useBtn = document.getElementById('btn-use-sat-roof');
-  if (useBtn) {
-    useBtn.disabled = true;
-    useBtn.textContent = 'Capturando imagem (Python)...';
-  }
-
-  try {
-    const res = await fetch('/api/capture-satellite', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        lat: state.lat,
-        lon: state.lon,
-        zoom: 19,
-      }),
-    });
-    const data = await res.json();
-    if (!data.ok) throw new Error(data.error || 'Falha ao capturar imagem de satélite');
-
-    roofAnalyzer.loadImageDataUrl(data.imageBase64, data.zoom);
-    hideSatelliteRoofPrompt();
-
-    // Rola suavemente até o analisador do telhado para o engenheiro já marcar os cantos
-    document.getElementById('roof-analyzer-root')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  } catch (err) {
-    if (useBtn) {
-      useBtn.disabled = false;
-      useBtn.textContent = 'Tentar novamente';
-    }
-    const msg = document.getElementById('geo-search-msg');
-    if (msg) msg.textContent = `Erro ao capturar satélite: ${err.message}`;
-  }
 }
 
 // ==================== MODAL DE LEAD & PDF ====================
@@ -629,27 +863,128 @@ function closeLeadModal() {
 
 // ==================== EVENT BINDINGS ====================
 function bindEvents() {
-  // Mapa Google Satélite
+  // Mapa Google Satélite + Modelagem Integrada do Telhado
   mapPicker = new MapPicker({
     mapContainerId: 'solar-map',
     initialLat: state.lat,
     initialLon: state.lon,
+    getModuleAreaM2: () => (latestCalc ? latestCalc.inputs.moduleSpec.areaM2 : 2.58),
     onSelectCoords: (lat, lon, label) => {
       state.lat = lat;
       state.lon = lon;
       state.locationLabel = label;
       applyAutoOrientationFromLocation(lat);
       loadNasaClimatologyForCoords(lat, lon);
-      showSatelliteRoofPrompt(label, lat, lon);
       updateApp();
+    },
+    onRoofChange: (metrics) => {
+      state.satRoofMetrics = metrics;
+      if (metrics) {
+        state.roofSource = 'satellite';
+      }
+      syncActiveRoofFromSource();
+      updateApp();
+    },
+    onToolStateChange: (toolState) => {
+      updateMapToolUI(toolState);
     },
   });
 
-  // Botões da pergunta "Usar imagem de satélite como foto do telhado?"
-  document.getElementById('btn-use-sat-roof').addEventListener('click', captureCurrentLocationAsRoofPhoto);
-  document.getElementById('btn-dismiss-sat-roof').addEventListener('click', hideSatelliteRoofPrompt);
+  // Navegação do assistente (5 etapas)
+  document.querySelectorAll('.wizard-step-btn[data-step-target]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      goToWizardStep(Number(btn.dataset.stepTarget));
+    });
+  });
+  document.getElementById('wizard-prev-btn')?.addEventListener('click', () => {
+    goToWizardStep(state.wizardStep - 1);
+  });
+  document.getElementById('wizard-next-btn')?.addEventListener('click', () => {
+    goToWizardStep(state.wizardStep + 1);
+  });
+  document.getElementById('wizard-restart-btn')?.addEventListener('click', () => {
+    mapPicker?.clearDrawing();
+    state.satRoofMetrics = null;
+    state.droneRoofMetrics = null;
+    state.manualRoofMetrics = null;
+    state.roofSource = 'satellite';
+    syncActiveRoofFromSource();
+    updateApp();
+    goToWizardStep(1);
+  });
+  document.getElementById('wizard-pdf-btn')?.addEventListener('click', openLeadModal);
 
-  // Analisador de Área do Telhado por Imagem (Python Backend)
+  // Etapa 3: alternar fonte das medidas (Satélite / Drone / Manual)
+  document.querySelectorAll('input[name="roof-source"]').forEach((inp) => {
+    inp.addEventListener('change', () => {
+      state.roofSource = inp.value;
+      syncActiveRoofFromSource();
+      updateApp();
+    });
+  });
+
+  // Etapa 3: medidas informadas manualmente
+  const applyManualMeasures = () => {
+    const lengthM = Number(document.getElementById('manual-length')?.value);
+    const widthM = Number(document.getElementById('manual-width')?.value);
+    const azDeg = Number(document.getElementById('manual-orientation')?.value || 0);
+    const msgEl = document.getElementById('manual-msg');
+
+    if (!Number.isFinite(lengthM) || lengthM < 1 || !Number.isFinite(widthM) || widthM < 1) {
+      if (msgEl) msgEl.textContent = 'Informe comprimento e largura válidos (em metros).';
+      return;
+    }
+
+    const totalRoofAreaM2 = Number((lengthM * widthM).toFixed(1));
+    const usableAreaM2 = Number((totalRoofAreaM2 * 0.85).toFixed(1));
+    const perimeterM = Number((2 * (lengthM + widthM)).toFixed(1));
+    const modArea = latestCalc ? latestCalc.inputs.moduleSpec.areaM2 : 2.58;
+
+    state.manualRoofMetrics = {
+      ok: true,
+      totalRoofAreaM2,
+      usableAreaM2,
+      perimeterM,
+      dimensionsM: { width: Math.min(lengthM, widthM), length: Math.max(lengthM, widthM) },
+      detectedAzimuthDeg: azDeg,
+      detectedOrientationLabel: `${azDeg}° — ${getAzimuthLabel(azDeg)}`,
+      recommendedTiltDeg: getOptimalTilt(state.lat),
+      maxModulesFit: Math.max(0, Math.floor(usableAreaM2 / Math.max(1, modArea))),
+    };
+    state.roofSource = 'manual';
+    syncActiveRoofFromSource();
+    if (msgEl) msgEl.textContent = `Medidas aplicadas: ${totalRoofAreaM2} m² totais (${usableAreaM2} m² úteis).`;
+    updateApp();
+  };
+
+  document.getElementById('manual-apply-btn')?.addEventListener('click', applyManualMeasures);
+
+  // Barra de modelagem no mapa (Etapa 2: Telhado, Linhas, Voltar/Ctrl+Z, Limpar)
+  document.querySelectorAll('[data-map-tool]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      mapPicker.setToolMode(btn.dataset.mapTool);
+    });
+  });
+  document.getElementById('btn-map-undo')?.addEventListener('click', () => {
+    mapPicker.undo();
+  });
+  document.getElementById('btn-map-clear')?.addEventListener('click', () => {
+    mapPicker.clearDrawing();
+  });
+
+  // Atalho Ctrl+Z / Cmd+Z para desfazer pontos e linhas no mapa (Etapa 2)
+  document.addEventListener('keydown', (e) => {
+    if (state.activeTab !== 'simulator' || state.wizardStep !== 2) return;
+    const tag = e.target?.tagName?.toLowerCase() || '';
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+      if (mapPicker && mapPicker.undo()) {
+        e.preventDefault();
+      }
+    }
+  });
+
+  // Analisador de Área do Telhado por Imagem (Etapa 3 — Foto de Drone / Imagem)
   roofAnalyzer = new RoofImageAnalyzer({
     containerEl: document.getElementById('roof-analyzer-root'),
     getContext: () => ({
@@ -659,11 +994,9 @@ function bindEvents() {
       requiredRoofAreaM2: latestCalc ? latestCalc.sizing.roofAreaM2 : 77.4,
     }),
     onResult: (data) => {
-      state.roofImageResult = data;
-      // Atualiza automaticamente a orientação e inclinação com o que o Python detectou na imagem!
-      state.azimuthDeg = data.detectedAzimuthDeg;
-      state.tiltDeg = data.recommendedTiltDeg;
-      state.orientationSource = `Detectada automaticamente pelo Python na imagem do telhado (${data.totalRoofAreaM2} m² totais / ${data.usableAreaM2} m² úteis)`;
+      state.droneRoofMetrics = data;
+      state.roofSource = 'drone';
+      syncActiveRoofFromSource();
       updateApp();
     },
   });

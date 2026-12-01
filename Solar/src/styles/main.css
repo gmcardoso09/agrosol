@@ -1770,18 +1770,112 @@ summary:focus-visible,
 
 #solar-map {
   width: 100%;
-  height: 310px;
+  height: 380px;
   z-index: 1;
 }
 
 .map-offline-fallback {
-  height: 310px;
+  height: 380px;
   display: grid;
   place-items: center;
   text-align: center;
   padding: 20px;
   color: var(--text-secondary);
   font-size: 0.85rem;
+}
+
+/* Barra unificada de modelagem do telhado no mapa */
+.map-modeling-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+}
+
+.map-tool-group,
+.map-tool-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.map-tool-hint-bar {
+  font-size: 0.8rem;
+  color: var(--primary);
+  font-weight: 500;
+  margin-bottom: 12px;
+}
+
+/* Vértices numerados e rótulos de linhas no Leaflet */
+.roof-vertex-pin span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-color: var(--primary);
+  color: #FFFFFF;
+  border: 2px solid #FFFFFF;
+  font-size: 0.68rem;
+  font-weight: 700;
+  font-family: var(--font-sans);
+}
+
+.roof-line-label span {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background-color: #18201C;
+  color: #FFFFFF;
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-family: var(--font-sans);
+  white-space: nowrap;
+}
+
+/* Detalhes opcionais de upload de foto de drone */
+.optional-drone-details {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.optional-drone-details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  list-style: none;
+}
+
+.optional-drone-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.optional-drone-body {
+  margin-top: 14px;
+}
+
+/* Divisor entre Etapa 1 (Mapa/Telhado) e Etapa 2 (Parâmetros/Fluxo) */
+.sim-stage-divider {
+  margin: 28px 0 16px;
+  padding-top: 24px;
+  border-top: 1.5px solid var(--border-rule);
+}
+
+.sim-stage-divider h3 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--primary);
 }
 
 .map-layer-float {
@@ -2465,6 +2559,319 @@ summary:focus-visible,
   .eng-strip,
   .metrics-strip,
   .roof-result-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* ==================== ASSISTENTE PASSO A PASSO (5 ETAPAS) ==================== */
+.wizard-stepper {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0;
+  border: 1.5px solid var(--border-rule);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  margin-bottom: 24px;
+  overflow: hidden;
+}
+
+.wizard-stepper li {
+  border-right: 1px solid var(--border-subtle);
+}
+
+.wizard-stepper li:last-child {
+  border-right: none;
+}
+
+.wizard-step-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 12px 14px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.wizard-step-btn:hover {
+  background-color: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.wizard-step-num {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-strong);
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  background-color: var(--bg-page);
+}
+
+.wizard-step-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.wizard-step-btn.is-active {
+  background-color: var(--primary);
+  color: #FFFFFF;
+}
+
+.wizard-step-btn.is-active .wizard-step-num {
+  background-color: #FFFFFF;
+  border-color: #FFFFFF;
+  color: var(--primary);
+}
+
+.wizard-step-btn.is-done {
+  background-color: var(--primary-soft);
+  color: var(--primary);
+}
+
+.wizard-step-btn.is-done .wizard-step-num {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+}
+
+.wizard-panel[hidden],
+.wizard-map-stage[hidden],
+.source-detail[hidden] {
+  display: none !important;
+}
+
+.wizard-panel-head {
+  margin-bottom: 18px;
+}
+
+.wizard-kicker {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.wizard-panel-head h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 4px;
+}
+
+.wizard-panel-head p {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  max-width: 760px;
+}
+
+.loc-mode-inline {
+  display: inline-flex;
+  margin-bottom: 14px;
+}
+
+.wizard-map-stage {
+  margin-top: 12px;
+  padding: 18px;
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+/* Etapa 3: Seleção de fonte das medidas */
+.source-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.source-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px;
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-page);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.source-option:hover {
+  border-color: var(--primary);
+}
+
+.source-option.is-selected {
+  border-color: var(--primary);
+  background-color: var(--primary-soft);
+}
+
+.source-option input[type="radio"] {
+  margin-top: 3px;
+  accent-color: var(--primary);
+  flex-shrink: 0;
+}
+
+.source-option-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.source-option-body strong {
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  color: var(--text-primary);
+}
+
+.source-option-body span {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.source-option-body em {
+  font-style: normal;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--primary);
+  margin-top: 4px;
+}
+
+.source-detail {
+  margin-bottom: 16px;
+}
+
+.source-empty-box {
+  padding: 18px 20px;
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--accent-warm);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-offwhite);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.source-empty-box p {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.manual-measure-box {
+  padding: 20px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+}
+
+.manual-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.manual-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.manual-msg {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+/* Etapa 4: Layout limpo de 2 colunas para parâmetros */
+.params-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+/* Etapa 5: Resultados */
+.results-block {
+  margin-top: 24px;
+}
+
+.results-block-head {
+  margin-bottom: 12px;
+}
+
+.results-block-head h4 {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.results-block-head p {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.results-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+/* Barra inferior de navegação do assistente */
+.wizard-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1.5px solid var(--border-rule);
+}
+
+.wizard-nav-status {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+  text-align: center;
+}
+
+@media (max-width: 960px) {
+  .wizard-stepper {
+    grid-template-columns: 1fr;
+  }
+  .wizard-stepper li {
+    border-right: none;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .wizard-stepper li:last-child {
+    border-bottom: none;
+  }
+  .source-options,
+  .manual-grid,
+  .params-layout {
     grid-template-columns: 1fr;
   }
 }

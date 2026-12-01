@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="./src/styles/main.css?v=2" />
+  <link rel="stylesheet" href="./src/styles/main.css?v=4" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 </head>
 <body>
@@ -61,14 +61,9 @@
           >
             <div class="dropdown-header">Ferramentas de Engenharia</div>
 
-            <a href="/localizacao" class="dropdown-item app-tab" role="menuitem" data-tab="location">
-              <span class="dropdown-item-title">Localização e Medição de Telhado</span>
-              <span class="dropdown-item-desc">Mapa satélite, irradiância NASA POWER e cálculo de área útil em Python.</span>
-            </a>
-
             <a href="/simulador" class="dropdown-item app-tab" role="menuitem" data-tab="simulator">
-              <span class="dropdown-item-title">Simulador e Fluxo Energético</span>
-              <span class="dropdown-item-desc">Dimensionamento de módulos, inversor e comportamento dia e noite.</span>
+              <span class="dropdown-item-title">Simulador</span>
+              <span class="dropdown-item-desc">Assistente em 5 etapas: local, telhado, medidas, parâmetros e resultados.</span>
             </a>
 
             <a href="/graficos" class="dropdown-item app-tab" role="menuitem" data-tab="reports">
@@ -118,10 +113,10 @@
 
             <div class="hero-actions">
               <button type="button" class="btn btn-primary" data-go-tab="simulator">
-                Abrir Simulador de Dimensionamento
+                Abrir Simulador
               </button>
-              <button type="button" class="btn btn-secondary" data-go-tab="location">
-                Medir Telhado no Mapa Satélite
+              <button type="button" class="btn btn-secondary" data-go-tab="reports">
+                Ver Gráficos e Relatório PDF
               </button>
             </div>
 
@@ -166,8 +161,8 @@
               <li>
                 <span class="ledger-num">03</span>
                 <div>
-                  <h3>Instabilidade em ramais rurais</h3>
-                  <p>Oscilações e quedas de fase comprometem resfriadores e aviários. A arquitetura prevê expansão modular com baterias LiFePO4 e Chave de Transferência Automática (ATS).</p>
+                  <h3>Risco elétrico e exigências do seguro rural</h3>
+                  <p>Instalações fora da norma elevam o risco de arco elétrico e podem comprometer a cobertura do seguro. O projeto segue a NBR 17193:2025, com AFCI, desligamento rápido e emissão de ART.</p>
                 </div>
               </li>
             </ol>
@@ -223,19 +218,8 @@
               <article class="tool-row">
                 <div class="tool-row-index">01</div>
                 <div class="tool-row-body">
-                  <h3>Localização e Medição de Telhado</h3>
-                  <p>Seleção da propriedade no mapa satélite, consulta automática à climatologia NASA POWER e cálculo de área útil por polígono ou imagem de drone.</p>
-                </div>
-                <div class="tool-row-action">
-                  <button type="button" class="btn btn-secondary btn-sm" data-go-tab="location">Abrir</button>
-                </div>
-              </article>
-
-              <article class="tool-row">
-                <div class="tool-row-index">02</div>
-                <div class="tool-row-body">
-                  <h3>Simulador de Dimensionamento e Fluxo</h3>
-                  <p>Definição de consumo (kWh ou fatura), padrão de entrada, potência dos módulos, kit autolimpante e visualização do diagrama elétrico dia/noite.</p>
+                  <h3>Simulador</h3>
+                  <p>Ferramenta unificada com seleção da propriedade no mapa satélite, modelagem direta da área útil do telhado, climatologia NASA POWER, dimensionamento de módulos e diagrama de fluxo energético.</p>
                 </div>
                 <div class="tool-row-action">
                   <button type="button" class="btn btn-secondary btn-sm" data-go-tab="simulator">Abrir</button>
@@ -243,10 +227,10 @@
               </article>
 
               <article class="tool-row">
-                <div class="tool-row-index">03</div>
+                <div class="tool-row-index">02</div>
                 <div class="tool-row-body">
                   <h3>Gráficos Financeiros e Relatório PDF</h3>
-                  <p>Comparativo mensal de consumo versus geração, curva acumulada de payback em 25 anos, estimativa de parcela Pronamp e emissão de resumo em PDF.</p>
+                  <p>Comparativo mensal de consumo versus geração, curva acumulada de payback em 25 anos, estimativa de parcela Pronamp e emissão de resumo técnico em PDF.</p>
                 </div>
                 <div class="tool-row-action">
                   <button type="button" class="btn btn-secondary btn-sm" data-go-tab="reports">Abrir</button>
@@ -311,12 +295,12 @@
 
               <article class="spec-block">
                 <div class="spec-block-head">
-                  <h3>Expansão para Backup em Cargas Críticas</h3>
-                  <span class="spec-tag">LiFePO4 + ATS</span>
+                  <h3>Monitoramento Remoto da Geração</h3>
+                  <span class="spec-tag">Operação On-Grid</span>
                 </div>
                 <p>
-                  Arquitetura preparada para integração de bancos de baterias de lítio ferro-fosfato (3.000 a 6.000 ciclos com BMS ativo)
-                  e Chave de Transferência Automática para proteger ordenhas, resfriadores, aviários e câmaras frias em quedas de rede.
+                  Inversores com monitoramento remoto da produção diária e mensal, permitindo identificar quedas de rendimento,
+                  falhas de string e necessidade de limpeza antes que afetem a economia na fatura.
                 </p>
               </article>
             </div>
@@ -368,12 +352,6 @@
                   <td><span class="status-tag status-no">Não atende</span> Sem suporte documental estruturado</td>
                   <td><span class="status-tag status-no">Não atende</span> Sem retorno patrimonial sobre a fatura</td>
                 </tr>
-                <tr>
-                  <td><strong>Proteção de cargas críticas em apagões</strong></td>
-                  <td class="col-highlight"><span class="status-tag status-ok">Atende</span> Opção híbrida ou off-grid com LiFePO4 e ATS</td>
-                  <td><span class="status-tag status-no">Não atende</span> Sistema desliga por anti-ilhamento</td>
-                  <td><span class="status-tag status-warn">Parcial</span> Alto custo operacional por hora ligada</td>
-                </tr>
               </tbody>
             </table>
           </div>
@@ -412,11 +390,11 @@
                 por engenheiro legalmente habilitado, assegurando longevidade operacional acima de 25 anos.
               </p>
               <div class="norms-actions">
-                <button type="button" class="btn btn-primary" data-go-tab="location">
-                  Iniciar pela Localização e Telhado
-                </button>
-                <button type="button" class="btn btn-secondary" data-go-tab="simulator">
+                <button type="button" class="btn btn-primary" data-go-tab="simulator">
                   Abrir Simulador
+                </button>
+                <button type="button" class="btn btn-secondary" data-go-tab="reports">
+                  Ver Gráficos e PDF
                 </button>
               </div>
             </div>
@@ -443,48 +421,79 @@
 
           <div class="tab-footer-nav">
             <button type="button" class="btn btn-ghost" data-go-tab="engineering">← Voltar: Engenharia</button>
-            <button type="button" class="btn btn-primary" data-go-tab="location">Ir para Localização e Telhado →</button>
+            <button type="button" class="btn btn-primary" data-go-tab="simulator">Abrir Simulador →</button>
           </div>
         </div>
       </section>
     </div>
 
     <!-- ========================================================================= -->
-    <!-- ABA 2: LOCALIZAÇÃO NO MAPA SATÉLITE + MEDIÇÃO DE TELHADO (PYTHON)         -->
+    <!-- ABA: SIMULADOR (/simulador) — ASSISTENTE PASSO A PASSO EM 5 ETAPAS        -->
     <!-- ========================================================================= -->
-    <div class="tab-view" id="tab-location" role="tabpanel">
-      <section class="section tab-section">
+    <div class="tab-view" id="tab-simulator" role="tabpanel">
+      <section class="section tab-section" id="simulador">
         <div class="container">
           <div class="tab-header-bar">
             <div>
               <span class="section-kicker">Ferramenta 01</span>
-              <h2>Localização no Mapa Satélite e Medição de Telhado</h2>
-              <p>Defina as coordenadas da propriedade para consultar a climatologia NASA POWER e meça a área útil do telhado com o motor Python.</p>
+              <h2>Simulador</h2>
+              <p>Siga as cinco etapas em ordem. Os dados informados são mantidos ao voltar para uma etapa anterior.</p>
             </div>
-            <button type="button" class="btn btn-primary btn-sm" data-go-tab="simulator">
-              Avançar para o Simulador →
-            </button>
+            <button type="button" class="btn btn-ghost btn-sm" id="wizard-restart-btn">Reiniciar simulação</button>
           </div>
 
-          <!-- PASSO 1: LOCALIZAÇÃO -->
-          <div class="geo-workbench-v2" aria-label="Localização do projeto no mapa">
-            <div class="geo-v2-top">
-              <div>
-                <span class="geo-badge-internal">PASSO 1 • LOCALIZAÇÃO DO IMÓVEL</span>
-                <h3>Onde será instalado o sistema solar?</h3>
-              </div>
+          <!-- Indicador de etapas -->
+          <ol class="wizard-stepper" id="wizard-stepper" aria-label="Etapas do simulador">
+            <li>
+              <button type="button" class="wizard-step-btn" data-step-target="1">
+                <span class="wizard-step-num">1</span>
+                <span class="wizard-step-label">Selecionar o local</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="wizard-step-btn" data-step-target="2">
+                <span class="wizard-step-num">2</span>
+                <span class="wizard-step-label">Desenhar o telhado</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="wizard-step-btn" data-step-target="3">
+                <span class="wizard-step-num">3</span>
+                <span class="wizard-step-label">Fonte das medidas</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="wizard-step-btn" data-step-target="4">
+                <span class="wizard-step-num">4</span>
+                <span class="wizard-step-label">Informações e parâmetros</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="wizard-step-btn" data-step-target="5">
+                <span class="wizard-step-num">5</span>
+                <span class="wizard-step-label">Resultados</span>
+              </button>
+            </li>
+          </ol>
 
-              <div class="loc-mode-buttons" role="group" aria-label="Modo de seleção do local">
-                <button type="button" class="loc-mode-btn active" id="btn-loc-address" data-loc-mode="address">
-                  Digitar Endereço
-                </button>
-                <button type="button" class="loc-mode-btn" id="btn-loc-gmaps" data-loc-mode="gmaps">
-                  Link ou Coordenadas
-                </button>
-              </div>
+          <!-- ================= ETAPA 1: SELECIONAR O LOCAL ================= -->
+          <div class="wizard-panel" data-step="1">
+            <div class="wizard-panel-head">
+              <span class="wizard-kicker">Etapa 1 de 5</span>
+              <h3>Selecione o local da instalação</h3>
+              <p>Busque pelo endereço, cole um link do Google Maps ou clique diretamente sobre a propriedade no mapa satélite abaixo.</p>
             </div>
 
-            <!-- Modo A: Busca por Endereço com Dropdown -->
+            <div class="loc-mode-buttons loc-mode-inline" role="group" aria-label="Forma de busca do local">
+              <button type="button" class="loc-mode-btn active" id="btn-loc-address" data-loc-mode="address">
+                Buscar por endereço
+              </button>
+              <button type="button" class="loc-mode-btn" id="btn-loc-gmaps" data-loc-mode="gmaps">
+                Link ou coordenadas
+              </button>
+            </div>
+
+            <!-- Busca por endereço -->
             <div class="address-search-wrap" id="panel-loc-address">
               <div class="autocomplete-box">
                 <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -496,32 +505,63 @@
                   id="address-autocomplete-input"
                   class="input address-input"
                   autocomplete="off"
-                  placeholder="Digite o endereço, município ou propriedade (ex.: Holambra SP, Estrada Municipal...)"
+                  placeholder="Endereço, município ou propriedade (ex.: Holambra SP)"
                 />
-                <button type="button" class="btn btn-primary btn-sm" id="address-search-btn">Encontrar</button>
+                <button type="button" class="btn btn-primary btn-sm" id="address-search-btn">Buscar</button>
                 <div class="autocomplete-dropdown" id="address-dropdown" role="listbox" aria-label="Sugestões de endereço"></div>
               </div>
               <div class="geo-search-msg" id="geo-search-msg"></div>
             </div>
 
-            <!-- Modo B: Link do Google Maps / Coordenadas -->
+            <!-- Link do Google Maps / coordenadas -->
             <div class="gmaps-mode-bar" id="panel-loc-gmaps" style="display:none;">
               <form class="geo-search-row" id="geo-gmaps-form">
                 <input
                   type="text"
                   id="gmaps-link-input"
                   class="input"
-                  placeholder="Clique no mapa abaixo ou cole um link do Google Maps (ex.: https://www.google.com/maps/@-22.90,-47.06,17z)"
+                  placeholder="Cole um link do Google Maps ou coordenadas (ex.: -22.9056, -47.0608)"
                 />
-                <button type="submit" class="btn btn-primary btn-sm">Ir para o Ponto</button>
+                <button type="submit" class="btn btn-primary btn-sm">Ir para o ponto</button>
                 <a id="open-gmaps-link" href="https://www.google.com/maps/@-22.9056,-47.0608,18z" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">
-                  Abrir Google Maps ↗
+                  Abrir Google Maps
                 </a>
               </form>
-              <div class="gmaps-tip">Clique diretamente sobre o telhado no mapa satélite ou arraste o marcador para ajustar as coordenadas.</div>
+            </div>
+          </div>
+
+          <!-- ================= ETAPA 2: DESENHAR O TELHADO ================= -->
+          <div class="wizard-panel" data-step="2" hidden>
+            <div class="wizard-panel-head">
+              <span class="wizard-kicker">Etapa 2 de 5</span>
+              <h3>Desenhe o contorno do telhado</h3>
+              <p>Clique em cada canto do telhado sobre a imagem de satélite. A área é calculada a partir do terceiro ponto. Use linhas auxiliares para conferir medidas.</p>
             </div>
 
-            <!-- Mapa Satélite + Telemetria -->
+            <div class="map-modeling-bar">
+              <div class="map-tool-group" role="group" aria-label="Ferramentas de desenho">
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-map-mode-roof" data-map-tool="roof">
+                  Marcar cantos do telhado
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-map-mode-line" data-map-tool="line">
+                  Adicionar linhas
+                </button>
+              </div>
+              <div class="map-tool-actions">
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-map-undo" disabled title="Desfazer a última ação (Ctrl+Z)">
+                  Voltar (Ctrl+Z)
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-map-clear">
+                  Limpar desenho
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ================= MAPA COMPARTILHADO (ETAPAS 1 E 2) ================= -->
+          <div class="wizard-map-stage" id="wizard-map-stage">
+            <div class="map-tool-hint-bar" id="map-tool-hint"></div>
+
             <div class="geo-v2-body">
               <div class="map-canvas-wrap">
                 <div class="map-layer-float" role="group" aria-label="Estilo do mapa">
@@ -537,13 +577,13 @@
               <div class="auto-analysis-col">
                 <div class="nasa-status-bar" id="nasa-status-bar">
                   <span class="nasa-dot"></span>
-                  <span id="nasa-status-text">Consultando climatologia real NASA POWER...</span>
+                  <span id="nasa-status-text">Consultando climatologia NASA POWER...</span>
                 </div>
 
                 <div class="auto-orient-card" id="auto-orient-card">
-                  <div class="auto-orient-title">Análise Automática de Orientação</div>
+                  <div class="auto-orient-title">Orientação considerada</div>
                   <p id="auto-orient-desc">
-                    Orientação e inclinação ideais calculadas automaticamente pela latitude do local. Ao enviar uma imagem do telhado abaixo, o motor Python ajusta a orientação conforme o polígono demarcado.
+                    Calculada pela latitude do local. Ao desenhar o telhado, a orientação passa a seguir o contorno marcado.
                   </p>
                 </div>
 
@@ -551,181 +591,253 @@
               </div>
             </div>
 
-            <!-- Confirmação para capturar imagem de satélite do ponto selecionado -->
-            <div class="sat-roof-prompt" id="satellite-roof-prompt" style="display:none;" role="region" aria-label="Usar imagem de satélite como foto do telhado">
-              <div class="sat-prompt-info">
-                <div>
-                  <strong>Usar a imagem de satélite deste local para medição do telhado?</strong>
-                  <span id="sat-prompt-location">Local selecionado no mapa</span>
+            <!-- Medição em tempo real do contorno (Etapa 2) -->
+            <div id="sat-roof-result-box"></div>
+          </div>
+
+          <!-- ================= ETAPA 3: FONTE DAS MEDIDAS ================= -->
+          <div class="wizard-panel" data-step="3" hidden>
+            <div class="wizard-panel-head">
+              <span class="wizard-kicker">Etapa 3 de 5</span>
+              <h3>Escolha a fonte das medidas do telhado</h3>
+              <p>Defina qual medição será usada no dimensionamento: o contorno desenhado no satélite, uma foto de drone ou medidas informadas.</p>
+            </div>
+
+            <div class="source-options" role="radiogroup" aria-label="Fonte das medidas do telhado">
+              <label class="source-option">
+                <input type="radio" name="roof-source" value="satellite" checked />
+                <span class="source-option-body">
+                  <strong>Medição por satélite</strong>
+                  <span>Usa o contorno desenhado na etapa 2.</span>
+                  <em id="source-sat-status">Nenhum contorno desenhado</em>
+                </span>
+              </label>
+              <label class="source-option">
+                <input type="radio" name="roof-source" value="drone" />
+                <span class="source-option-body">
+                  <strong>Foto de drone ou imagem</strong>
+                  <span>Envie uma imagem aérea e marque os cantos sobre ela.</span>
+                  <em id="source-drone-status">Nenhuma imagem medida</em>
+                </span>
+              </label>
+              <label class="source-option">
+                <input type="radio" name="roof-source" value="manual" />
+                <span class="source-option-body">
+                  <strong>Medidas informadas</strong>
+                  <span>Comprimento e largura medidos em campo ou em projeto.</span>
+                  <em id="source-manual-status">Nenhuma medida informada</em>
+                </span>
+              </label>
+            </div>
+
+            <!-- Detalhe: Satélite -->
+            <div class="source-detail" data-source-detail="satellite">
+              <div id="source-sat-detail"></div>
+            </div>
+
+            <!-- Detalhe: Drone / Imagem -->
+            <div class="source-detail" data-source-detail="drone" hidden>
+              <div id="roof-analyzer-root"></div>
+            </div>
+
+            <!-- Detalhe: Medidas informadas -->
+            <div class="source-detail" data-source-detail="manual" hidden>
+              <div class="manual-measure-box">
+                <div class="manual-grid">
+                  <div class="field">
+                    <label for="manual-length"><span>Comprimento da água do telhado (m)</span></label>
+                    <input type="number" id="manual-length" class="input" min="1" max="500" step="0.1" placeholder="Ex.: 24" />
+                  </div>
+                  <div class="field">
+                    <label for="manual-width"><span>Largura da água do telhado (m)</span></label>
+                    <input type="number" id="manual-width" class="input" min="1" max="200" step="0.1" placeholder="Ex.: 8" />
+                  </div>
+                  <div class="field">
+                    <label for="manual-orientation"><span>Orientação da face</span></label>
+                    <select id="manual-orientation" class="select">
+                      <option value="0">Norte (N)</option>
+                      <option value="45">Nordeste (NE)</option>
+                      <option value="90">Leste (L)</option>
+                      <option value="135">Sudeste (SE)</option>
+                      <option value="180">Sul (S)</option>
+                      <option value="225">Sudoeste (SO)</option>
+                      <option value="270">Oeste (O)</option>
+                      <option value="315">Noroeste (NO)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="manual-actions">
+                  <button type="button" class="btn btn-primary btn-sm" id="manual-apply-btn">Aplicar medidas</button>
+                  <span class="manual-msg" id="manual-msg"></span>
                 </div>
               </div>
-              <div class="sat-prompt-actions">
-                <button type="button" class="btn btn-primary btn-sm" id="btn-use-sat-roof">
-                  Usar imagem de satélite
-                </button>
-                <button type="button" class="btn btn-ghost btn-sm" id="btn-dismiss-sat-roof">
-                  Agora não
-                </button>
-              </div>
             </div>
+
+            <!-- Resumo da medição selecionada -->
+            <div id="roof-source-summary"></div>
           </div>
 
-          <!-- PASSO 2: CALCULADORA DE ÁREA DE TELHADO POR IMAGEM (PYTHON) -->
-          <div id="roof-analyzer-root"></div>
-
-          <div class="tab-footer-nav">
-            <button type="button" class="btn btn-ghost" data-go-tab="home">← Voltar ao Início</button>
-            <button type="button" class="btn btn-primary" data-go-tab="simulator">Avançar: Simulador e Fluxo →</button>
-          </div>
-        </div>
-      </section>
-    </div>
-
-    <!-- ========================================================================= -->
-    <!-- ABA 3: SIMULADOR DE DIMENSIONAMENTO & DIAGRAMA INTERATIVO                 -->
-    <!-- ========================================================================= -->
-    <div class="tab-view" id="tab-simulator" role="tabpanel">
-      <section class="section tab-section" id="simulador">
-        <div class="container">
-          <div class="tab-header-bar">
-            <div>
-              <span class="section-kicker">Ferramenta 02</span>
-              <h2>Simulador de Dimensionamento e Fluxo Energético</h2>
-              <p>Ajuste o consumo mensal ou o valor da fatura para recalcular módulos, inversor, área necessária e fluxo elétrico em tempo real.</p>
+          <!-- ================= ETAPA 4: INFORMAÇÕES E PARÂMETROS ================= -->
+          <div class="wizard-panel" data-step="4" hidden>
+            <div class="wizard-panel-head">
+              <span class="wizard-kicker">Etapa 4 de 5</span>
+              <h3>Informe o consumo e os parâmetros do projeto</h3>
+              <p>Comece por um cenário de referência ou preencha os dados da fatura. Os campos avançados podem ficar com os valores padrão.</p>
             </div>
-            <div class="header-actions-group">
-              <button type="button" class="btn btn-ghost btn-sm" data-go-tab="location">Alterar Local / Telhado</button>
-              <button type="button" class="btn btn-primary btn-sm" data-go-tab="reports">Ver Gráficos e PDF →</button>
+
+            <div class="preset-bar" role="group" aria-label="Cenários de referência">
+              <span class="preset-label">Cenários de referência:</span>
+              <button type="button" class="preset-chip" data-preset="low">Baixo — Sede / Residência (400 kWh)</button>
+              <button type="button" class="preset-chip active" data-preset="medium">Médio — Ordenha / Sítio (2.500 kWh)</button>
+              <button type="button" class="preset-chip" data-preset="high">Alto — Aviário / Câmara Fria (6.800 kWh)</button>
             </div>
-          </div>
 
-          <!-- Faixa de contexto do local ativo -->
-          <div class="active-loc-strip" id="active-loc-strip"></div>
+            <div class="params-layout">
+              <!-- Bloco A: Consumo e tarifa -->
+              <section class="panel" aria-label="Consumo e tarifa">
+                <div class="panel-title">
+                  <span>Consumo e tarifa</span>
+                </div>
 
-          <!-- Cenários Rápidos -->
-          <div class="preset-bar" role="group" aria-label="Cenários rápidos de referência">
-            <span class="preset-label">Cenários de referência:</span>
-            <button type="button" class="preset-chip" data-preset="low">Baixo — Sede / Residência (400 kWh)</button>
-            <button type="button" class="preset-chip active" data-preset="medium">Médio — Ordenha / Sítio (2.500 kWh)</button>
-            <button type="button" class="preset-chip" data-preset="high">Alto — Aviário / Câmara Fria (6.800 kWh)</button>
-          </div>
+                <div class="segmented" role="tablist">
+                  <button type="button" id="mode-kwh" class="active">Informar em kWh/mês</button>
+                  <button type="button" id="mode-bill">Informar fatura (R$)</button>
+                </div>
 
-          <div class="calc-layout">
-            <!-- COLUNA ESQUERDA: INPUTS DE ENGENHARIA -->
-            <aside class="panel" aria-label="Parâmetros da simulação">
-              <div class="panel-title">
-                <span>Parâmetros do Projeto</span>
-                <span class="panel-status">Cálculo em tempo real</span>
-              </div>
+                <div class="field" id="group-kwh">
+                  <label for="input-kwh">
+                    <span>Consumo médio mensal</span>
+                    <strong id="label-kwh">2.500 kWh/mês</strong>
+                  </label>
+                  <input type="number" id="input-kwh" class="input" min="100" max="30000" step="50" value="2500" />
+                </div>
 
-              <div class="segmented" role="tablist">
-                <button type="button" id="mode-kwh" class="active">Informar em kWh/mês</button>
-                <button type="button" id="mode-bill">Informar Fatura (R$)</button>
-              </div>
+                <div class="field" id="group-bill" style="display:none;">
+                  <label for="input-bill">
+                    <span>Valor médio da conta de luz</span>
+                    <strong id="label-bill">R$ 2.455/mês</strong>
+                  </label>
+                  <input type="number" id="input-bill" class="input" min="150" max="40000" step="50" value="2455" />
+                </div>
 
-              <div class="field" id="group-kwh">
-                <label for="input-kwh">
-                  <span>Consumo médio mensal</span>
-                  <strong id="label-kwh">2.500 kWh/mês</strong>
-                </label>
-                <input type="number" id="input-kwh" class="input" min="100" max="30000" step="50" value="2500" />
-              </div>
-
-              <div class="field" id="group-bill" style="display:none;">
-                <label for="input-bill">
-                  <span>Valor médio da conta de luz</span>
-                  <strong id="label-bill">R$ 2.455/mês</strong>
-                </label>
-                <input type="number" id="input-bill" class="input" min="150" max="40000" step="50" value="2455" />
-              </div>
-
-              <div class="field">
-                <label for="select-location">
-                  <span>Estado / Polo Regional (HSP)</span>
-                  <strong id="label-hsp-badge">5,18 h/dia</strong>
-                </label>
-                <select id="select-location" class="select"></select>
-              </div>
-
-              <div class="field-row">
                 <div class="field">
                   <label for="input-tariff"><span>Tarifa (R$/kWh)</span></label>
                   <input type="number" id="input-tariff" class="input" min="0.40" max="2.00" step="0.005" value="0.982" />
                 </div>
+
                 <div class="field">
-                  <label for="input-hsp"><span>Ajuste HSP (h/dia)</span></label>
-                  <input type="number" id="input-hsp" class="input" min="3.5" max="6.8" step="0.05" value="5.18" />
+                  <label><span>Padrão de entrada (custo de disponibilidade)</span></label>
+                  <div class="phase-grid">
+                    <button type="button" class="choice-btn" data-phase="monofasico">Monofásico<small>-30 kWh</small></button>
+                    <button type="button" class="choice-btn" data-phase="bifasico">Bifásico<small>-50 kWh</small></button>
+                    <button type="button" class="choice-btn active" data-phase="trifasico">Trifásico<small>-100 kWh</small></button>
+                  </div>
                 </div>
-              </div>
+              </section>
 
-              <div class="field">
-                <label><span>Padrão de Entrada (Custo de Disponibilidade)</span></label>
-                <div class="phase-grid">
-                  <button type="button" class="choice-btn" data-phase="monofasico">Monofásico<small>-30 kWh</small></button>
-                  <button type="button" class="choice-btn" data-phase="bifasico">Bifásico<small>-50 kWh</small></button>
-                  <button type="button" class="choice-btn active" data-phase="trifasico">Trifásico<small>-100 kWh</small></button>
+              <!-- Bloco B: Equipamentos e premissas -->
+              <section class="panel" aria-label="Equipamentos e premissas">
+                <div class="panel-title">
+                  <span>Equipamentos e premissas</span>
                 </div>
-              </div>
 
-              <div class="field">
-                <label><span>Potência do Módulo Fotovoltaico</span></label>
-                <div class="phase-grid">
-                  <button type="button" class="choice-btn" data-module="550">550 W<small>Mono PERC</small></button>
-                  <button type="button" class="choice-btn active" data-module="585">585 W<small>N-Type</small></button>
-                  <button type="button" class="choice-btn" data-module="610">610 W<small>Alta Pot.</small></button>
+                <div class="field">
+                  <label><span>Potência do módulo fotovoltaico</span></label>
+                  <div class="phase-grid">
+                    <button type="button" class="choice-btn" data-module="550">550 W<small>Mono PERC</small></button>
+                    <button type="button" class="choice-btn active" data-module="585">585 W<small>N-Type</small></button>
+                    <button type="button" class="choice-btn" data-module="610">610 W<small>Alta potência</small></button>
+                  </div>
                 </div>
-              </div>
 
-              <div class="toggle-row">
-                <div>
-                  <div class="t-title">Kit Autolimpante Integrado</div>
-                  <div class="t-sub">Aspersão automatizada contra poeira rural</div>
+                <div class="toggle-row">
+                  <div>
+                    <div class="t-title">Kit autolimpante integrado</div>
+                    <div class="t-sub">Aspersão automatizada contra poeira rural</div>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="toggle-cleaning" checked />
+                    <span class="slider-toggle"></span>
+                  </label>
                 </div>
-                <label class="switch">
-                  <input type="checkbox" id="toggle-cleaning" checked />
-                  <span class="slider-toggle"></span>
-                </label>
-              </div>
 
-              <details class="adv-details">
-                <summary>
-                  <span>Configurações Avançadas (PR e Simultaneidade)</span>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-                </summary>
-                <div class="adv-body">
-                  <div class="field-row">
+                <details class="adv-details">
+                  <summary>
+                    <span>Configurações avançadas</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                  </summary>
+                  <div class="adv-body">
                     <div class="field">
-                      <label for="input-pr">
-                        <span>Performance Ratio (%)</span>
-                        <strong id="label-pr">80%</strong>
+                      <label for="select-location">
+                        <span>Região de referência (base climática)</span>
+                        <strong id="label-hsp-badge">5,18 h/dia</strong>
                       </label>
-                      <input type="number" id="input-pr" class="input" min="70" max="88" step="1" value="80" />
+                      <select id="select-location" class="select"></select>
+                    </div>
+                    <div class="field-row">
+                      <div class="field">
+                        <label for="input-hsp"><span>HSP (h/dia)</span></label>
+                        <input type="number" id="input-hsp" class="input" min="3.5" max="6.8" step="0.05" value="5.18" />
+                      </div>
+                      <div class="field">
+                        <label for="input-pr">
+                          <span>Performance Ratio (%)</span>
+                          <strong id="label-pr">80%</strong>
+                        </label>
+                        <input type="number" id="input-pr" class="input" min="70" max="88" step="1" value="80" />
+                      </div>
                     </div>
                     <div class="field">
                       <label for="input-simult">
-                        <span>Simultaneidade (%)</span>
+                        <span>Simultaneidade de consumo (%)</span>
                         <strong id="label-simult">55%</strong>
                       </label>
                       <input type="number" id="input-simult" class="input" min="20" max="85" step="5" value="55" />
                     </div>
                   </div>
-                </div>
-              </details>
-            </aside>
-
-            <!-- COLUNA DIREITA: DIAGRAMA INTERATIVO -->
-            <div>
-              <div id="house-simulator-root"></div>
+                </details>
+              </section>
             </div>
           </div>
 
-          <!-- KPI CARDS & FICHA TÉCNICA -->
-          <div class="kpi-grid" id="kpi-dashboard"></div>
-          <div class="eng-strip" id="eng-strip"></div>
+          <!-- ================= ETAPA 5: RESULTADOS ================= -->
+          <div class="wizard-panel" data-step="5" hidden>
+            <div class="wizard-panel-head">
+              <span class="wizard-kicker">Etapa 5 de 5</span>
+              <h3>Resultados da simulação</h3>
+              <p>Resumo do sistema dimensionado para o local, o telhado e o consumo informados.</p>
+            </div>
 
-          <div class="tab-footer-nav">
-            <button type="button" class="btn btn-ghost" data-go-tab="location">← Voltar: Localização e Telhado</button>
-            <button type="button" class="btn btn-primary" data-go-tab="reports">Avançar: Gráficos e Relatório PDF →</button>
+            <div class="active-loc-strip" id="active-loc-strip"></div>
+            <div id="results-limit-alert"></div>
+
+            <div class="kpi-grid" id="kpi-dashboard"></div>
+            <div class="eng-strip" id="eng-strip"></div>
+
+            <div class="results-block">
+              <div class="results-block-head">
+                <h4>Simulação ilustrativa do funcionamento</h4>
+                <p>Representação esquemática do fluxo de energia durante o dia e à noite.</p>
+              </div>
+              <div id="house-simulator-root"></div>
+            </div>
+
+            <div class="charts-grid">
+              <div class="chart-card" id="wizard-chart-generation"></div>
+              <div class="chart-card" id="wizard-chart-payback"></div>
+            </div>
+
+            <div class="results-actions">
+              <button type="button" class="btn btn-primary" id="wizard-pdf-btn">Gerar resumo técnico em PDF</button>
+              <button type="button" class="btn btn-secondary" data-go-tab="reports">Abrir análise financeira detalhada</button>
+            </div>
+          </div>
+
+          <!-- ================= NAVEGAÇÃO ENTRE ETAPAS ================= -->
+          <div class="wizard-nav">
+            <button type="button" class="btn btn-ghost" id="wizard-prev-btn">← Etapa anterior</button>
+            <div class="wizard-nav-status" id="wizard-nav-status" aria-live="polite"></div>
+            <button type="button" class="btn btn-primary" id="wizard-next-btn">Avançar →</button>
           </div>
         </div>
       </section>
@@ -739,7 +851,7 @@
         <div class="container">
           <div class="tab-header-bar">
             <div>
-              <span class="section-kicker">Ferramenta 03</span>
+              <span class="section-kicker">Ferramenta 02</span>
               <h2>Gráficos de Geração, Payback 25 Anos e Relatório PDF</h2>
               <p>Análise financeira com sazonalidade mensal (NASA POWER), estimativa de financiamento Pronamp e exportação técnica em PDF.</p>
             </div>
@@ -818,6 +930,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/app.js?v=2"></script>
+  <script type="module" src="./src/app.js?v=4"></script>
 </body>
 </html>

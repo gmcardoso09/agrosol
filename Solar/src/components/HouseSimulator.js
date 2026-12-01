@@ -50,7 +50,7 @@ export function getComponentInfo(calc) {
     grid: {
       title: 'Rede Elétrica (Concessionária)',
       badge: 'Sistema Compensação SCEE',
-      summary: 'Funciona como uma "bateria virtual" para o excedente gerado de dia. Em propriedades com quedas frequentes de fase, nossa arquitetura pode receber módulo opcional de baterias LiFePO4 + ATS contra apagões.',
+      summary: 'O excedente gerado durante o dia é injetado na rede e convertido em créditos de energia (kWh), que são abatidos automaticamente do consumo noturno e dos meses seguintes.',
       tech: `Economia estimada de ${financial.savingsPercent}% na fatura mensal.`,
     },
   };
