@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="./src/styles/main.css?v=8" />
+  <link rel="stylesheet" href="./src/styles/main.css?v=9" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 </head>
 <body>
@@ -804,6 +804,16 @@
                   />
                 </div>
 
+                <div class="field">
+                  <label for="select-roof-type"><span>Tipo de telhado / estrutura</span></label>
+                  <select id="select-roof-type" class="select">
+                    <option value="metalico" selected>Metálico / Galpão (mini-trilho • 2,8 kg/módulo)</option>
+                    <option value="fibrocimento">Fibrocimento (trilho + parafuso estrutural • 3,5 kg/módulo)</option>
+                    <option value="ceramico">Cerâmico (ganchos + perfilado • 4,2 kg/módulo)</option>
+                    <option value="laje_solo">Laje / Estrutura de solo (triângulos • 6,5 kg/módulo)</option>
+                  </select>
+                </div>
+
                 <div class="toggle-row">
                   <div>
                     <div class="t-title">Kit autolimpante integrado</div>
@@ -813,6 +823,38 @@
                     <input type="checkbox" id="toggle-cleaning" checked />
                     <span class="slider-toggle"></span>
                   </label>
+                </div>
+
+                <div class="toggle-row">
+                  <div>
+                    <div class="t-title">Considerar perdas por sombreamento</div>
+                    <div class="t-sub">Ative se houver árvores, silos, postes ou galpões vizinhos</div>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="toggle-shading" />
+                    <span class="slider-toggle"></span>
+                  </label>
+                </div>
+
+                <div id="shading-options-wrap" class="group-a-box" style="display:none;">
+                  <div class="field-row">
+                    <div class="field" style="margin-bottom:0;">
+                      <label for="select-shading-profile"><span>Nível de sombra</span></label>
+                      <select id="select-shading-profile" class="select">
+                        <option value="3">Leve — Poste / chaminé (3%)</option>
+                        <option value="7" selected>Moderado — Árvores laterais (7%)</option>
+                        <option value="14">Intenso — Silos / árvores próximas (14%)</option>
+                        <option value="custom">Personalizado (%)</option>
+                      </select>
+                    </div>
+                    <div class="field" style="margin-bottom:0;">
+                      <label for="input-shading">
+                        <span>Perda aplicada</span>
+                        <strong id="label-shading">7%</strong>
+                      </label>
+                      <input type="number" id="input-shading" class="input" min="0" max="35" step="1" value="7" />
+                    </div>
+                  </div>
                 </div>
 
                 <details class="adv-details">
@@ -841,28 +883,19 @@
                         <input type="number" id="input-pr" class="input" min="70" max="88" step="1" value="80" />
                       </div>
                     </div>
-                    <div class="field-row">
-                      <div class="field">
-                        <label for="input-simult">
-                          <span>Simultaneidade (%)</span>
-                          <strong id="label-simult">55%</strong>
-                        </label>
-                        <input type="number" id="input-simult" class="input" min="20" max="85" step="5" value="55" />
-                      </div>
-                      <div class="field">
-                        <label for="input-shading">
-                          <span>Perda p/ sombra (%)</span>
-                          <strong id="label-shading">0%</strong>
-                        </label>
-                        <input type="number" id="input-shading" class="input" min="0" max="35" step="1" value="0" />
-                      </div>
+                    <div class="field">
+                      <label for="input-simult">
+                        <span>Simultaneidade (%)</span>
+                        <strong id="label-simult">55%</strong>
+                      </label>
+                      <input type="number" id="input-simult" class="input" min="20" max="85" step="5" value="55" />
                     </div>
                     <div class="field-row">
                       <div class="field">
                         <label for="input-cable-dist">
-                          <span>Distância cabeamento (m)</span>
+                          <span>Rota CA até padrão (m)</span>
                         </label>
-                        <input type="number" id="input-cable-dist" class="input" min="0" max="500" step="1" value="0" placeholder="Auto das linhas ou manual" />
+                        <input type="number" id="input-cable-dist" class="input" min="0" max="500" step="1" value="0" placeholder="0 = Auto pela área" />
                       </div>
                       <div class="field">
                         <label for="input-custom-wp">
@@ -1009,6 +1042,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/app.js?v=8"></script>
+  <script type="module" src="./src/app.js?v=9"></script>
 </body>
 </html>

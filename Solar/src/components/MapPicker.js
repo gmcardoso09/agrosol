@@ -64,16 +64,22 @@ function pointToSegmentDist(px, py, ax, ay, bx, by) {
 
 /**
  * Encaixa retângulos reais dos módulos dentro do polígono do telhado,
- * respeitando recuo mínimo de borda (0,35 m) e alinhado à maior aresta.
+ * respeitando recuo de borda (0,50 m), corredores de manutenção NBR 17193 (0,80 m a cada 10 módulos)
+ * e alinhamento à maior aresta.
+ * Separa a contagem matemática exata (sem limite de 450!) da renderização visual (agrupada em
+ * mesas/fileiras quando passa de 500 placas para manter 60 FPS em galpões industriais).
  */
 function packModulesInPolygon(localPts, edgeAngle, refLat, refLon, moduleAreaM2 = 2.58) {
-  if (!localPts || localPts.length < 3) return [];
+  if (!localPts || localPts.length < 3) return { count: 0, visualPolys: [] };
 
   const scale = Math.sqrt(Math.max(1, moduleAreaM2) / 2.58);
   const modW = 1.134 * scale;
   const modH = 2.278 * scale;
-  const gap = 0.04;
-  const setback = 0.35;
+  const gap = 0.03;
+  const setback = 0.50;
+  const walkwayWidth = 0.80;
+  const blockCols = 10; // Corredor de manutenção NBR 17193 a cada 10 colunas
+  const blockRows = 4;  // Corredor longitudinal a cada 4 fileiras
 
   const cosA = Math.cos(-edgeAngle);
   const sinA = Math.sin(-edgeAngle);
@@ -87,54 +93,100 @@ function packModulesInPolygon(localPts, edgeAngle, refLat, refLon, moduleAreaM2 
   const minY = Math.min(...rotPoly.map((p) => p.y));
   const maxY = Math.max(...rotPoly.map((p) => p.y));
 
-  const tryGrid = (w, h) => {
-    const rects = [];
-    for (let x = minX + setback; x + w <= maxX - setback; x += w + gap) {
-      for (let y = minY + setback; y + h <= maxY - setback; y += h + gap) {
-        const corners = [
-          { x, y },
-          { x: x + w, y },
-          { x: x + w, y: y + h },
-          { x, y: y + h },
-        ];
-        let valid = true;
-        for (const c of corners) {
-          if (!pointInPolygon(c.x, c.y, rotPoly)) {
-            valid = false;
-            break;
-          }
-          // Garante folga mínima da borda do telhado
-          for (let i = 0; i < rotPoly.length; i++) {
-            const a = rotPoly[i];
-            const b = rotPoly[(i + 1) % rotPoly.length];
-            if (pointToSegmentDist(c.x, c.y, a.x, a.y, b.x, b.y) < setback * 0.7) {
-              valid = false;
-              break;
-            }
-          }
-          if (!valid) break;
+  const isCellValid = (x, y, w, h) => {
+    const corners = [
+      { x, y },
+      { x: x + w, y },
+      { x: x + w, y: y + h },
+      { x, y: y + h },
+    ];
+    for (const c of corners) {
+      if (!pointInPolygon(c.x, c.y, rotPoly)) return false;
+      for (let i = 0; i < rotPoly.length; i++) {
+        const a = rotPoly[i];
+        const b = rotPoly[(i + 1) % rotPoly.length];
+        if (pointToSegmentDist(c.x, c.y, a.x, a.y, b.x, b.y) < setback * 0.65) {
+          return false;
         }
-        if (valid) rects.push(corners);
-        if (rects.length >= 450) return rects; // Limite visual seguro
       }
     }
-    return rects;
+    return true;
   };
 
-  const portrait = tryGrid(modW, modH);
-  const landscape = tryGrid(modH, modW);
-  const chosen = portrait.length >= landscape.length ? portrait : landscape;
+  const evaluateLayout = (w, h) => {
+    const rows = [];
+    let totalCount = 0;
+    let rIdx = 0;
 
-  // Rotaciona de volta para metros globais e converte para [lat, lon]
+    for (let y = minY + setback; y + h <= maxY - setback; ) {
+      const rowCells = [];
+      let cIdx = 0;
+      for (let x = minX + setback; x + w <= maxX - setback; ) {
+        if (isCellValid(x, y, w, h)) {
+          rowCells.push({ x, y, w, h });
+          totalCount++;
+        }
+        cIdx++;
+        x += w + gap + (cIdx % blockCols === 0 ? walkwayWidth : 0);
+      }
+      if (rowCells.length > 0) rows.push(rowCells);
+      rIdx++;
+      y += h + gap + (rIdx % blockRows === 0 ? walkwayWidth : 0);
+    }
+
+    return { totalCount, rows, w, h };
+  };
+
+  const portrait = evaluateLayout(modW, modH);
+  const landscape = evaluateLayout(modH, modW);
+  const chosen = portrait.totalCount >= landscape.totalCount ? portrait : landscape;
+
+  if (chosen.totalCount === 0) return { count: 0, visualPolys: [] };
+
   const cosB = Math.cos(edgeAngle);
   const sinB = Math.sin(edgeAngle);
-  return chosen.map((corners) =>
-    corners.map((c) => {
+  const rectToLatLng = (x, y, w, h) =>
+    [
+      { x, y },
+      { x: x + w, y },
+      { x: x + w, y: y + h },
+      { x, y: y + h },
+    ].map((c) => {
       const lx = c.x * cosB - c.y * sinB;
       const ly = c.x * sinB + c.y * cosB;
       return localMetersToLatLng(lx, ly, refLat, refLon);
-    })
-  );
+    });
+
+  const visualPolys = [];
+  if (chosen.totalCount <= 550) {
+    // Até 550 placas: desenha cada placa individualmente
+    chosen.rows.forEach((rowCells) => {
+      rowCells.forEach((c) => {
+        visualPolys.push(rectToLatLng(c.x, c.y, c.w, c.h));
+      });
+    });
+  } else {
+    // Acima de 550 placas (galpões industriais): agrupa blocos contínuos por fileira (mesas)
+    // cobrindo 100% do telhado com corredores NBR visíveis e altíssima performance
+    chosen.rows.forEach((rowCells) => {
+      let runStart = rowCells[0];
+      let runEnd = rowCells[0];
+      for (let i = 1; i < rowCells.length; i++) {
+        const cur = rowCells[i];
+        const expectedNextX = runEnd.x + runEnd.w + gap;
+        if (Math.abs(cur.x - expectedNextX) < 0.12) {
+          runEnd = cur;
+        } else {
+          visualPolys.push(rectToLatLng(runStart.x, runStart.y, runEnd.x + runEnd.w - runStart.x, runStart.h));
+          runStart = cur;
+          runEnd = cur;
+        }
+      }
+      visualPolys.push(rectToLatLng(runStart.x, runStart.y, runEnd.x + runEnd.w - runStart.x, runStart.h));
+    });
+  }
+
+  return { count: chosen.totalCount, visualPolys };
 }
 
 function computeRoofMetricsFromLatLngs(pts, moduleAreaM2 = 2.58) {
@@ -174,7 +226,9 @@ function computeRoofMetricsFromLatLngs(pts, moduleAreaM2 = 2.58) {
   const dimA = Number((Math.max(...rotXs) - Math.min(...rotXs)).toFixed(1));
   const dimB = Number((Math.max(...rotYs) - Math.min(...rotYs)).toFixed(1));
 
-  const packedPanelLatLngs = packModulesInPolygon(local, edgeAngle, refLat, refLon, moduleAreaM2);
+  const packedResult = packModulesInPolygon(local, edgeAngle, refLat, refLon, moduleAreaM2);
+  const packedPanelLatLngs = packedResult.visualPolys;
+  const packedModulesCount = packedResult.count;
 
   const normals = [
     [-bdy, bdx],
@@ -204,11 +258,7 @@ function computeRoofMetricsFromLatLngs(pts, moduleAreaM2 = 2.58) {
   const dirLabel = dirs.reduce((best, d) => (Math.abs(d[0] - az) < Math.abs(best[0] - az) ? d : best))[1];
 
   const areaBasedFit = Math.max(0, Math.floor(usableAreaM2 / Math.max(1, moduleAreaM2)));
-  // Se a grade real encaixou placas, usa o valor geométrico real (nunca maior que o limite por área)
-  const maxModulesFit =
-    packedPanelLatLngs.length > 0
-      ? Math.min(areaBasedFit, packedPanelLatLngs.length)
-      : areaBasedFit;
+  const maxModulesFit = packedModulesCount > 0 ? packedModulesCount : areaBasedFit;
 
   return {
     ok: true,
@@ -220,7 +270,7 @@ function computeRoofMetricsFromLatLngs(pts, moduleAreaM2 = 2.58) {
     detectedOrientationLabel: `${az}° — ${dirLabel}`,
     recommendedTiltDeg: Math.max(10, Math.min(35, Math.round(Math.abs(refLat)))),
     maxModulesFit,
-    packedModulesCount: packedPanelLatLngs.length,
+    packedModulesCount,
     packedPanelLatLngs,
     vertexCount: pts.length,
     centerLat: Number(refLat.toFixed(6)),

@@ -49,11 +49,18 @@ function selectInverter(installedKwp) {
   };
 }
 
+const ROOF_TYPES = {
+  metalico: { id: 'metalico', label: 'Metálico / Galpão', structureKgPerMod: 2.8, thermalFactor: 0.985 },
+  fibrocimento: { id: 'fibrocimento', label: 'Fibrocimento', structureKgPerMod: 3.5, thermalFactor: 0.995 },
+  ceramico: { id: 'ceramico', label: 'Cerâmico', structureKgPerMod: 4.2, thermalFactor: 1.0 },
+  laje_solo: { id: 'laje_solo', label: 'Laje / Solo', structureKgPerMod: 6.5, thermalFactor: 1.015 },
+};
+
 /**
  * Estima a faixa de investimento Turnkey (R$) realista para o mercado brasileiro 2026
  * incluindo Engenharia NBR 16690 / 16612 / 17193:2025, ART, Dossiê Pronamp e Kit Autolimpante opcional.
  */
-function estimateInvestment(installedKwp, includeSelfCleaning, customCostPerWp = null, cableDistanceM = 0) {
+function estimateInvestment(installedKwp, includeSelfCleaning, customCostPerWp = null, caDistanceM = 0) {
   let basePerWp;
   if (Number(customCostPerWp) > 0) {
     basePerWp = Number(customCostPerWp);
@@ -68,8 +75,8 @@ function estimateInvestment(installedKwp, includeSelfCleaning, customCostPerWp =
   const cleaningKitCost = includeSelfCleaning
     ? Math.round(1800 + installedKwp * 140)
     : 0;
-  // Custo adicional estimado de cabeamento CC/CA + eletroduto acima de 15 m padrão
-  const extraCableM = Math.max(0, Number(cableDistanceM || 0) - 15);
+  // Custo adicional estimado de cabeamento CA/CC + eletroduto acima de 20 m padrão
+  const extraCableM = Math.max(0, Number(caDistanceM || 0) - 20);
   const cableExtraCost = extraCableM > 0 ? Math.round(extraCableM * (38 + installedKwp * 0.6)) : 0;
 
   const mid = Math.round((baseCost + cleaningKitCost + cableExtraCost) / 100) * 100;
@@ -121,8 +128,10 @@ export function calculateSolarSystem(params) {
     contractedDemandKw = 45,
     demandTariffKw = 32,
     customCostPerWp = null,
+    shadingEnabled = false,
     shadingLossPct = 0,
     cableDistanceM = 0,
+    roofType = 'metalico',
   } = params;
 
   const location = LOCATIONS.find((l) => l.id === locationId) || LOCATIONS[0];
@@ -137,12 +146,15 @@ export function calculateSolarSystem(params) {
   const blendedGroupATariff = safePeakShare * safePeakTariff + (1 - safePeakShare) * safeOffPeakTariff;
   const safeTariff = isGroupA ? blendedGroupATariff : Math.max(0.30, Number(tariff) || 0.982);
 
-  const safeShadingPct = Math.min(35, Math.max(0, Number(shadingLossPct) || 0));
-  const safeCableM = Math.max(0, Number(cableDistanceM) || 0);
-  // Queda de tensão / perda ôhmica adicional estimada acima de 20m (~0.025% por metro extra, máx 4%)
-  const cableLossPct = safeCableM > 20 ? Math.min(4, (safeCableM - 20) * 0.025) : 0;
+  const roofTypeSpec = ROOF_TYPES[roofType] || ROOF_TYPES.metalico;
+  const safeShadingPct = shadingEnabled ? Math.min(35, Math.max(0, Number(shadingLossPct) || 0)) : 0;
+  const measuredCableM = Math.max(0, Number(cableDistanceM) || 0);
   const basePr = Math.min(0.92, Math.max(0.60, Number(performanceRatio) || 0.80));
-  const pr = Math.max(0.50, basePr * (1 - safeShadingPct / 100) * (1 - cableLossPct / 100));
+  const preliminaryCableLossPct = measuredCableM > 20 ? Math.min(3.5, (measuredCableM - 20) * 0.02) : 0.8;
+  const pr = Math.max(
+    0.50,
+    basePr * roofTypeSpec.thermalFactor * (1 - safeShadingPct / 100) * (1 - preliminaryCableLossPct / 100)
+  );
   const phaseSpec = GRID_PHASES[phase] || GRID_PHASES.trifasico;
   const safePowerW = Math.min(900, Math.max(250, Math.round(Number(modulePowerW) || 585)));
   const moduleSpec = MODULE_SPECS[safePowerW] || {
@@ -218,11 +230,30 @@ export function calculateSolarSystem(params) {
   const moduleCount = Math.max(2, Math.ceil((requiredKwp * 1000) / moduleSpec.powerW));
   const installedKwp = Number(((moduleCount * moduleSpec.powerW) / 1000).toFixed(2));
 
-  // 6. Área de Telhado (m²) e Peso Total Estimado sobre a Estrutura (kg)
+  // 6. Área de Telhado (m²), Peso Real por Tipo de Estrutura (kg) e Estimativa de Cabeamento CC/CA (NBR 16690)
   const netPanelAreaM2 = Number((moduleCount * moduleSpec.areaM2).toFixed(1));
   const roofAreaM2 = Number((netPanelAreaM2 * 1.15).toFixed(1));
-  const totalWeightKg = Math.round(moduleCount * (moduleSpec.weightKg + 3.5));
+  const totalWeightKg = Math.round(moduleCount * (moduleSpec.weightKg + roofTypeSpec.structureKgPerMod));
   const weightPerM2 = Number((totalWeightKg / netPanelAreaM2).toFixed(1));
+
+  // Estimativa técnica de cabeamento CC (6mm² XLPE) e CA (Inversor -> QDC/Padrão) baseada na geometria do arranjo
+  const numStrings = Math.max(1, Math.ceil(moduleCount / 14));
+  const avgStringOneWayM = Math.round(0.65 * Math.sqrt(roofAreaM2) + 12);
+  const totalCcCableM = Math.round(numStrings * avgStringOneWayM * 2 * 1.15); // Positivo + negativo + 15% folga
+  const isManualCable = measuredCableM > 0;
+  const caCableRunM = isManualCable ? measuredCableM : Math.round(0.35 * Math.sqrt(roofAreaM2) + 10);
+  const cableSectionMm2 = avgStringOneWayM > 45 ? 10 : 6;
+  const ccVoltageDropPct = Number((((2 * 0.0172 * avgStringOneWayM * 13.5) / (cableSectionMm2 * 540)) * 100).toFixed(2));
+  const cabling = {
+    numStrings,
+    avgStringOneWayM,
+    totalCcCableM,
+    caCableRunM,
+    cableSectionMm2,
+    ccVoltageDropPct,
+    isMeasuredOnMap: isManualCable,
+    nbr16690Ok: ccVoltageDropPct <= 3.0,
+  };
 
   // 7. Seleção do Inversor (FDI entre 115% e 130%)
   const inverter = selectInverter(installedKwp);
@@ -257,7 +288,7 @@ export function calculateSolarSystem(params) {
   const savingsPercent = Math.min(95, Math.round((monthlySavings / Math.max(1, energyBillBase)) * 100));
 
   // 10. Investimento Turnkey Estimado e Financiamento Pronamp (8% a.a., 8 anos / 96 meses)
-  const investment = estimateInvestment(installedKwp, includeSelfCleaning, customCostPerWp, safeCableM);
+  const investment = estimateInvestment(installedKwp, includeSelfCleaning, customCostPerWp, caCableRunM);
   const annualRate = 0.08;
   const monthlyRate = annualRate / 12;
   const nMonths = 96;
@@ -346,9 +377,11 @@ export function calculateSolarSystem(params) {
       peakSharePct: Math.round(safePeakShare * 100),
       contractedDemandKw: safeDemandKw,
       demandTariffKw: safeDemandTariff,
+      shadingEnabled: Boolean(shadingEnabled),
       shadingLossPct: safeShadingPct,
-      cableDistanceM: safeCableM,
-      cableLossPct: Number(cableLossPct.toFixed(2)),
+      cableDistanceM: caCableRunM,
+      cableLossPct: Number(ccVoltageDropPct.toFixed(2)),
+      roofTypeSpec,
     },
     solarGeo: {
       dataSource,
@@ -372,6 +405,8 @@ export function calculateSolarSystem(params) {
       totalWeightKg,
       weightPerM2,
       inverter,
+      cabling,
+      roofTypeSpec,
     },
     generation: {
       monthlyGenerationAvg,

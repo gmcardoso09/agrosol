@@ -61,7 +61,7 @@ export function downloadSimulationPdf(calc, lead) {
     : `Grupo B (Tarifa R$ ${inputs.tariff.toFixed(3)}/kWh | Padrao: ${sanitizePdfText(inputs.phaseSpec.label)})`;
   ops.push(`BT /F1 10 Tf 40 ${y} Td (Consumo: ${inputs.effectiveMonthlyKwh.toLocaleString('pt-BR')} kWh/mes | ${groupLabel}) Tj ET`);
   y -= 15;
-  ops.push(`BT /F1 10 Tf 40 ${y} Td (Fonte climatica: ${sanitizePdfText(calc.solarGeo.dataSource)} | Sombra: ${inputs.shadingLossPct || 0}% | Cabo medido: ${inputs.cableDistanceM || 0} m) Tj ET`);
+  ops.push(`BT /F1 10 Tf 40 ${y} Td (Fonte climatica: ${sanitizePdfText(calc.solarGeo.dataSource)} | Sombra: ${inputs.shadingEnabled ? inputs.shadingLossPct + '%' : '0%'} | Cabo CC: ~${sizing.cabling.totalCcCableM} m / CA: ~${sizing.cabling.caCableRunM} m | Estrutura: ${sanitizePdfText(sizing.roofTypeSpec.label)}) Tj ET`);
 
   // Linha divisória
   y -= 14;

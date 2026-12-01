@@ -68,8 +68,10 @@ const state = {
   contractedDemandKw: 45,
   demandTariffKw: 32,
   customCostPerWp: null,
-  shadingLossPct: 0,
+  shadingEnabled: false,
+  shadingLossPct: 7,
   cableDistanceM: 0,
+  roofType: 'metalico',
   // UI
   activeTab: 'home',       // 'home' | 'simulator' | 'reports' | 'engineering' | 'norms'
   wizardStep: 1,           // 1: Local | 2: Telhado | 3: Fonte | 4: Parâmetros | 5: Resultados
@@ -470,19 +472,39 @@ function renderDashboard(calc) {
       <strong>${sizing.roofAreaM2.toFixed(1)} m²</strong>
       <small>${
         state.roofImageResult
-          ? `Medido (Python): ${state.roofImageResult.usableAreaM2.toFixed(1)} m² úteis`
+          ? `Medido: ${state.roofImageResult.usableAreaM2.toFixed(1)} m² úteis (${state.roofImageResult.packedModulesCount || state.roofImageResult.maxModulesFit} placas)`
           : `Área líquida placas: ${sizing.netPanelAreaM2} m² (+15% vãos NBR)`
       }</small>
     </div>
     <div class="eng-item">
-      <span>Peso Total na Estrutura</span>
+      <span>Peso Total (${sizing.roofTypeSpec.label})</span>
       <strong>${sizing.totalWeightKg.toLocaleString('pt-BR')} kg</strong>
-      <small>Carga distribuída: ${sizing.weightPerM2} kg/m² (incl. trilhos)</small>
+      <small>Carga: ${sizing.weightPerM2} kg/m² (incl. ${sizing.roofTypeSpec.structureKgPerMod} kg/mód. estrutura)</small>
     </div>
     <div class="eng-item">
       <span>Geração Real (POA ${solarGeo.annualPoa} h/d)</span>
       <strong>${generation.monthlyGenerationAvg.toLocaleString('pt-BR')} kWh/mês</strong>
       <small>${generation.annualGeneration.toLocaleString('pt-BR')} kWh/ano • ${solarGeo.annualSpecificYield} kWh/kWp·ano</small>
+    </div>
+    <div class="eng-item">
+      <span>Cabo Solar CC (${sizing.cabling.cableSectionMm2} mm² XLPE)</span>
+      <strong>~${sizing.cabling.totalCcCableM.toLocaleString('pt-BR')} m totais</strong>
+      <small>${sizing.cabling.numStrings} string(s) • Queda CC: ${sizing.cabling.ccVoltageDropPct}% ${sizing.cabling.nbr16690Ok ? '(NBR 16690 OK)' : '(Revisar bitola)'}</small>
+    </div>
+    <div class="eng-item">
+      <span>Rota Cabo CA (Inversor → Padrão)</span>
+      <strong>~${sizing.cabling.caCableRunM} m</strong>
+      <small>${sizing.cabling.isMeasuredOnMap ? 'Medido pelas linhas no mapa' : 'Estimado automaticamente pela área'}</small>
+    </div>
+    <div class="eng-item">
+      <span>Sombreamento Aplicado</span>
+      <strong>${inputs.shadingEnabled ? `-${inputs.shadingLossPct}%` : 'Sem sombra (0%)'}</strong>
+      <small>${inputs.shadingEnabled ? 'Descontado no PR efetivo' : 'Ative na Etapa 4 se houver obstáculos'}</small>
+    </div>
+    <div class="eng-item">
+      <span>Custo Base Turnkey</span>
+      <strong>R$ ${financial.investment.basePerWp.toFixed(2).replace('.', ',')}/Wp</strong>
+      <small>${financial.investment.isCustomCost ? 'Valor personalizado informado' : 'Curva de mercado por porte'}</small>
     </div>
   `;
 
@@ -566,6 +588,14 @@ function syncFormLabels() {
   const lblShading = document.getElementById('label-shading');
   if (lblShading) lblShading.textContent = `${state.shadingLossPct}%`;
 
+  const toggleShading = document.getElementById('toggle-shading');
+  if (toggleShading) toggleShading.checked = Boolean(state.shadingEnabled);
+  const shadingWrap = document.getElementById('shading-options-wrap');
+  if (shadingWrap) shadingWrap.style.display = state.shadingEnabled ? 'block' : 'none';
+
+  const roofTypeSel = document.getElementById('select-roof-type');
+  if (roofTypeSel) roofTypeSel.value = state.roofType || 'metalico';
+
   document.getElementById('group-kwh').style.display = state.inputMode === 'kwh' ? 'block' : 'none';
   document.getElementById('group-bill').style.display = state.inputMode === 'bill' ? 'block' : 'none';
   document.getElementById('mode-kwh').classList.toggle('active', state.inputMode === 'kwh');
@@ -622,8 +652,10 @@ function saveSimulationDraft() {
       contractedDemandKw: state.contractedDemandKw,
       demandTariffKw: state.demandTariffKw,
       customCostPerWp: state.customCostPerWp,
+      shadingEnabled: state.shadingEnabled,
       shadingLossPct: state.shadingLossPct,
       cableDistanceM: state.cableDistanceM,
+      roofType: state.roofType,
       roofSource: state.roofSource,
       manualRoofMetrics: state.manualRoofMetrics,
       mapDrawing: mapPicker ? mapPicker.exportState() : null,
@@ -651,7 +683,7 @@ function restoreSimulationDraft() {
       'phase', 'modulePowerW', 'performanceRatio', 'includeSelfCleaning',
       'simultaneousRatio', 'tariffGroup', 'peakTariff', 'offPeakTariff',
       'peakSharePct', 'contractedDemandKw', 'demandTariffKw', 'customCostPerWp',
-      'shadingLossPct', 'cableDistanceM', 'roofSource', 'manualRoofMetrics',
+      'shadingEnabled', 'shadingLossPct', 'cableDistanceM', 'roofType', 'roofSource', 'manualRoofMetrics',
     ];
     scalarKeys.forEach((k) => {
       if (draft[k] !== undefined) state[k] = draft[k];
@@ -1532,6 +1564,24 @@ function bindEvents() {
   document.getElementById('toggle-cleaning').addEventListener('change', (e) => {
     state.includeSelfCleaning = e.target.checked;
     updateApp();
+  });
+
+  document.getElementById('select-roof-type')?.addEventListener('change', (e) => {
+    state.roofType = e.target.value;
+    updateApp();
+  });
+
+  document.getElementById('toggle-shading')?.addEventListener('change', (e) => {
+    state.shadingEnabled = e.target.checked;
+    updateApp();
+  });
+
+  document.getElementById('select-shading-profile')?.addEventListener('change', (e) => {
+    const val = e.target.value;
+    if (val !== 'custom') {
+      state.shadingLossPct = Number(val);
+      updateApp();
+    }
   });
 
   document.getElementById('input-pr').addEventListener('input', (e) => {
