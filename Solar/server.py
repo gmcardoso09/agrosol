@@ -15,8 +15,11 @@ class AgroSolHandler(SimpleHTTPRequestHandler):
         self.send_header('Cache-Control', 'no-store')
         super().end_headers()
 
+    SPA_ROUTES = {'/', '/inicio', '/localizacao', '/simulador', '/graficos', '/engenharia', '/normas'}
+
     def do_GET(self):
-        if self.path == '/api/health':
+        clean_path = self.path.split('?', 1)[0].rstrip('/') or '/'
+        if clean_path == '/api/health':
             payload = {
                 'ok': True,
                 'python': sys.version.split()[0],
@@ -25,6 +28,8 @@ class AgroSolHandler(SimpleHTTPRequestHandler):
             }
             self._send_json(200, payload)
             return
+        if clean_path in self.SPA_ROUTES:
+            self.path = '/index.html'
         super().do_GET()
 
     def do_POST(self):

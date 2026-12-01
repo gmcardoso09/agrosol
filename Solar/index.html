@@ -3,45 +3,91 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AgroSol Engenharia — Energia Solar de Alta Performance para o Campo</title>
-  <meta name="description" content="Transforme a conta de luz da sua fazenda em patrimônio de alta performance. Engenharia solar fotovoltaica com kit autolimpante, ABNT NBR 17193:2025 e viabilização no Pronamp." />
+  <title>AgroSol Engenharia — Projetos Fotovoltaicos para o Agronegócio</title>
+  <meta name="description" content="Engenharia solar fotovoltaica aplicada a propriedades rurais: dimensionamento técnico, sistema autolimpante, conformidade ABNT NBR 17193:2025 e dossiê para Pronamp." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="./src/styles/main.css" />
+  <link rel="stylesheet" href="/src/styles/main.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 </head>
 <body>
 
-  <!-- ==================== NAVBAR COM ABAS ==================== -->
+  <!-- ==================== CABEÇALHO SUPERIOR ==================== -->
   <header class="navbar">
     <div class="container navbar-inner">
-      <a href="#" class="brand" data-go-tab="home">
+      <a href="#inicio" class="brand" data-go-tab="home">
         <div class="brand-mark" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
         </div>
         <div class="brand-text">
           <span class="brand-name">AgroSol Engenharia</span>
-          <span class="brand-tag">Solar de Alta Performance • SP &amp; Sul de Minas</span>
+          <span class="brand-tag">Energia Solar Rural • SP e Sul de MG</span>
         </div>
       </a>
 
-      <!-- Navegação Principal por Abas -->
-      <nav class="app-tabs" role="tablist" aria-label="Abas da aplicação">
-        <button type="button" class="app-tab active" role="tab" aria-selected="true" data-tab="home">
-          ☀️ Início
-        </button>
-        <button type="button" class="app-tab" role="tab" aria-selected="false" data-tab="location">
-          📍 Localização &amp; Telhado
-        </button>
-        <button type="button" class="app-tab" role="tab" aria-selected="false" data-tab="simulator">
-          🏠 Simulador &amp; Casinha
-        </button>
-        <button type="button" class="app-tab" role="tab" aria-selected="false" data-tab="reports">
-          📊 Gráficos &amp; PDF
-        </button>
+      <!-- Navegação Principal + Dropdown Ferramentas -->
+      <nav class="main-nav" aria-label="Navegação principal">
+        <a href="/" class="nav-link app-tab active" data-tab="home" aria-current="page">
+          Início
+        </a>
+
+        <!-- Dropdown: Ferramentas -->
+        <div class="nav-dropdown" id="tools-dropdown">
+          <button
+            type="button"
+            class="nav-link nav-dropdown-trigger"
+            id="tools-dropdown-btn"
+            aria-expanded="false"
+            aria-haspopup="true"
+            aria-controls="tools-dropdown-menu"
+          >
+            <span>Ferramentas</span>
+            <svg class="dropdown-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+
+          <div
+            class="nav-dropdown-menu"
+            id="tools-dropdown-menu"
+            role="menu"
+            aria-labelledby="tools-dropdown-btn"
+            hidden
+          >
+            <div class="dropdown-header">Ferramentas de Engenharia</div>
+
+            <a href="/localizacao" class="dropdown-item app-tab" role="menuitem" data-tab="location">
+              <span class="dropdown-item-title">Localização e Medição de Telhado</span>
+              <span class="dropdown-item-desc">Mapa satélite, irradiância NASA POWER e cálculo de área útil em Python.</span>
+            </a>
+
+            <a href="/simulador" class="dropdown-item app-tab" role="menuitem" data-tab="simulator">
+              <span class="dropdown-item-title">Simulador e Fluxo Energético</span>
+              <span class="dropdown-item-desc">Dimensionamento de módulos, inversor e comportamento dia e noite.</span>
+            </a>
+
+            <a href="/graficos" class="dropdown-item app-tab" role="menuitem" data-tab="reports">
+              <span class="dropdown-item-title">Gráficos 25 Anos e Relatório PDF</span>
+              <span class="dropdown-item-desc">Sazonalidade mensal, curva de payback, Pronamp e exportação técnica.</span>
+            </a>
+          </div>
+        </div>
+
+        <a href="/engenharia" class="nav-link app-tab" data-tab="engineering">
+          Engenharia
+        </a>
+        <a href="/normas" class="nav-link app-tab" data-tab="norms">
+          Normas ABNT
+        </a>
       </nav>
 
       <div class="nav-cta">
-        <button type="button" class="btn btn-primary btn-sm" data-go-tab="simulator">Simular Agora</button>
+        <button type="button" class="btn btn-primary btn-sm" data-go-tab="simulator">Abrir Simulador</button>
       </div>
     </div>
   </header>
@@ -49,264 +95,379 @@
   <main>
 
     <!-- ========================================================================= -->
-    <!-- ABA 1: INÍCIO (LANDING PAGE COMERCIAL — PROPAGANDA & POR QUE VALE A PENA) -->
+    <!-- ABA 1: INÍCIO (EDITORIAL TÉCNICO + DIRETÓRIO DE FERRAMENTAS)              -->
     <!-- ========================================================================= -->
     <div class="tab-view active" id="tab-home" role="tabpanel">
 
-      <!-- HERO COMERCIAL -->
+      <!-- HERO ASSIMÉTRICO -->
       <section class="hero">
         <div class="container hero-grid">
-          <div>
+          <div class="hero-copy">
             <div class="eyebrow">
-              <span>⚡</span> Engenharia Turnkey para Produtores Rurais • Raio de 6h de Campinas-SP
+              Engenharia Fotovoltaica Turnkey • Atendimento em SP e Sul de Minas
             </div>
             <h1>
-              Transforme a conta de luz da sua fazenda em
-              <span class="accent">patrimônio de alta performance.</span>
+              Engenharia solar aplicada a cargas produtivas do campo.
             </h1>
             <p class="hero-lead">
-              Projetos solares sob medida para aviários, pecuária leiteira, cafeicultura e câmaras frias:
-              <strong>autolimpantes</strong>, aderentes às normas contra incêndio (<strong>ABNT NBR 17193:2025</strong>)
-              e com opção de blindagem contra quedas de energia — <strong>financiáveis em até 100% pelo Pronamp</strong>.
+              Dimensionamento, fornecimento e comissionamento para aviários, pecuária leiteira,
+              cafeicultura e câmaras frias. Sistemas com <strong>kit autolimpante integrado</strong>,
+              conformidade à <strong>ABNT NBR 17193:2025</strong> e documentação técnica estruturada
+              para linhas de crédito rural como o <strong>Pronamp</strong>.
             </p>
 
             <div class="hero-actions">
               <button type="button" class="btn btn-primary" data-go-tab="simulator">
-                🏠 Abrir Simulador &amp; Casinha
+                Abrir Simulador de Dimensionamento
               </button>
-              <button type="button" class="btn btn-emerald" data-go-tab="location">
-                📍 Medir Telhado no Google Maps
+              <button type="button" class="btn btn-secondary" data-go-tab="location">
+                Medir Telhado no Mapa Satélite
               </button>
             </div>
 
-            <div class="hero-trust">
-              <span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                Dossiê Técnico Pronto para Pronamp
-              </span>
-              <span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                Kit Autolimpante Integrado
-              </span>
-              <span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                ART + NBR 16690 / 17193:2025
-              </span>
-            </div>
+            <dl class="hero-specs">
+              <div>
+                <dt>Normas aplicadas</dt>
+                <dd>ABNT NBR 16690, 16612 e 17193:2025</dd>
+              </div>
+              <div>
+                <dt>Crédito rural</dt>
+                <dd>Dossiê técnico compatível com Pronamp</dd>
+              </div>
+              <div>
+                <dt>Área de atendimento</dt>
+                <dd>Raio operacional de 6h a partir de Campinas-SP</dd>
+              </div>
+            </dl>
           </div>
 
-          <!-- Card das 3 Dores Centrais -->
-          <div class="hero-card">
-            <div class="hero-card-title">Por que o produtor rural perde dinheiro hoje</div>
-            <div class="pain-list">
-              <div class="pain-item">
-                <div class="pain-icon">⚡</div>
+          <!-- Painel Técnico Lateral: Diagnóstico das 3 Perdas Recorrentes -->
+          <aside class="diagnostic-ledger" aria-label="Diagnóstico técnico no campo">
+            <div class="ledger-header">
+              <span class="ledger-kicker">Diagnóstico Operacional</span>
+              <h2>Pontos críticos de perda elétrica em propriedades rurais</h2>
+            </div>
+
+            <ol class="ledger-list">
+              <li>
+                <span class="ledger-num">01</span>
                 <div>
-                  <h4>Tarifa Cheia sem Isenção &amp; Lei 14.300 (Fio B)</h4>
-                  <p>Com o fim dos descontos rurais, cargas contínuas (ordenha, resfriadores, aviários e sedes) chegam a <strong>R$ 0,982/kWh</strong>. Projetamos para maximizar o autoconsumo simultâneo.</p>
+                  <h3>Tarifa cheia e impacto da Lei 14.300 (Fio B)</h3>
+                  <p>Sem subsídios rurais anteriores, cargas contínuas (ordenha, resfriamento e climatização) operam próximas a <strong>R$ 0,982/kWh</strong>. O dimensionamento prioriza autoconsumo simultâneo.</p>
                 </div>
-              </div>
-              <div class="pain-item">
-                <div class="pain-icon">💨</div>
+              </li>
+              <li>
+                <span class="ledger-num">02</span>
                 <div>
-                  <h4>Perda Silenciosa por Poeira no Campo</h4>
-                  <p>Resíduos e poeira rural derrubam a geração mensal sem que você tenha tempo, equipe ou segurança para subir em telhados.</p>
+                  <h3>Queda de geração por poeira e particulados</h3>
+                  <p>Resíduos de lavoura e estradas reduzem o rendimento mensal dos módulos. A limpeza automatizada evita perdas acumuladas e dispensa trabalho frequente em altura.</p>
                 </div>
-              </div>
-              <div class="pain-item">
-                <div class="pain-icon">🛡️</div>
+              </li>
+              <li>
+                <span class="ledger-num">03</span>
                 <div>
-                  <h4>Insegurança em Redes Rurais Instáveis</h4>
-                  <p>Quedas de fase causam descarte de leite e perdas em aviários. Geradores a diesel custam caro e falham; nossa arquitetura prevê expansão com baterias LiFePO4.</p>
+                  <h3>Instabilidade em ramais rurais</h3>
+                  <p>Oscilações e quedas de fase comprometem resfriadores e aviários. A arquitetura prevê expansão modular com baterias LiFePO4 e Chave de Transferência Automática (ATS).</p>
                 </div>
-              </div>
+              </li>
+            </ol>
+          </aside>
+        </div>
+      </section>
+
+      <!-- FAIXA DE INDICADORES TÉCNICOS DE REFERÊNCIA -->
+      <section class="metrics-band" aria-label="Parâmetros de referência">
+        <div class="container">
+          <div class="metrics-strip">
+            <div class="metric-cell">
+              <span class="metric-val">Até 90%</span>
+              <h3>Redução na fatura elétrica</h3>
+              <p>Abatimento proporcional ao consumo compensável, mantendo apenas o custo mínimo de disponibilidade.</p>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-val metric-val-accent">2 a 3 anos</span>
+              <h3>Payback estimado no agro</h3>
+              <p>Cargas diurnas contínuas elevam o autoconsumo instantâneo e aceleram o retorno do capital.</p>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-val">Até 100%</span>
+              <h3>Enquadramento via Pronamp</h3>
+              <p>Estruturação técnica voltada a bancos e cooperativas, permitindo alinhar parcela à economia mensal.</p>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-val">25 anos</span>
+              <h3>Horizonte de geração</h3>
+              <p>Módulos Tier-1 com garantia linear de desempenho, cabeamento XLPE UV/LSZH e emissão de ART.</p>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- POR QUE VALE A PENA INVESTIR EM ENERGIA SOLAR? -->
-      <section class="section">
+      <!-- SEÇÃO DEDICADA DE FERRAMENTAS DE ENGENHARIA -->
+      <section class="section" id="sec-ferramentas">
         <div class="container">
-          <div class="section-header">
-            <div class="eyebrow" style="margin-bottom:10px;">Retorno Financeiro &amp; Proteção Patrimonial</div>
-            <h2>Por que vale a pena investir em Energia Solar agora?</h2>
-            <p>A energia elétrica é um dos maiores custos fixos da propriedade tecnificada — e continua subindo acima da inflação todos os anos. Com energia solar, você trava seu custo de energia por 25 anos.</p>
-          </div>
-
-          <div class="why-stats-grid">
-            <div class="why-stat-card">
-              <div class="why-num emerald">Até 90%</div>
-              <h4>Redução na Conta de Luz</h4>
-              <p>Abate quase toda a fatura mensal, restando apenas o custo mínimo de disponibilidade da concessionária.</p>
-            </div>
-            <div class="why-stat-card">
-              <div class="why-num amber">2 a 3 anos</div>
-              <h4>Payback Rápido no Agro</h4>
-              <p>Com tarifas rurais próximas a R$ 0,98/kWh e alto autoconsumo diurno, o sistema se paga rapidamente e gera lucro por mais de 22 anos.</p>
-            </div>
-            <div class="why-stat-card">
-              <div class="why-num emerald">100%</div>
-              <h4>Financiável via Pronamp</h4>
-              <p>Troque a conta de luz pela parcela do financiamento rural — em muitos casos a economia mensal já paga a parcela desde o 1º mês.</p>
-            </div>
-            <div class="why-stat-card">
-              <div class="why-num amber">25+ anos</div>
-              <h4>Patrimônio &amp; Valorização</h4>
-              <p>Usina de padrão industrial com módulos Tier-1, cabos XLPE UV/LSZH e garantia de performance linear por 25 anos.</p>
-            </div>
-          </div>
-
-          <!-- Comparativo Direto (Lean Canvas: Alternativas Existentes) -->
-          <div class="compare-card">
-            <div class="compare-head">
-              <h3>Compare: AgroSol Engenharia vs. Alternativas Comuns</h3>
-              <p>Entenda por que projetos baratos ou geradores a diesel saem muito mais caros no médio prazo.</p>
-            </div>
-            <div class="compare-table-wrap">
-              <table class="compare-table">
-                <thead>
-                  <tr>
-                    <th>Critério na Fazenda</th>
-                    <th class="col-highlight">AgroSol Engenharia</th>
-                    <th>Integrador Solar Comum</th>
-                    <th>Gerador a Diesel</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><strong>Economia na Fatura (Fio B otimizado)</strong></td>
-                    <td class="col-highlight">✅ Projeto focado em autoconsumo simultâneo</td>
-                    <td>⚠️ Só olha preço inicial por kWp</td>
-                    <td>❌ Alto gasto contínuo com diesel</td>
-                  </tr>
-                  <tr>
-                    <td><strong>Limpeza sob Poeira Rural</strong></td>
-                    <td class="col-highlight">✅ Kit Autolimpante alimentado pela usina</td>
-                    <td>❌ Produtor perde geração ou sobe no telhado</td>
-                    <td>— Manutenção mecânica frequente</td>
-                  </tr>
-                  <tr>
-                    <td><strong>Segurança NBR 17193:2025 + Seguro Rural</strong></td>
-                    <td class="col-highlight">✅ AFCI + RSD + NBR 16690 + ART</td>
-                    <td>⚠️ Frequentemente fora da norma atual</td>
-                    <td>⚠️ Risco de falha em apagões longos</td>
-                  </tr>
-                  <tr>
-                    <td><strong>Viabilização no Crédito Rural (Pronamp)</strong></td>
-                    <td class="col-highlight">✅ Dossiê técnico pronto p/ banco/cooperativa</td>
-                    <td>❌ Sem suporte estruturado</td>
-                    <td>❌ Sem retorno patrimonial</td>
-                  </tr>
-                  <tr>
-                    <td><strong>Proteção de Cargas Críticas (Apagões)</strong></td>
-                    <td class="col-highlight">✅ Opção Híbrida/Off-Grid LiFePO4 + ATS</td>
-                    <td>❌ Desliga por anti-ilhamento</td>
-                    <td>⚠️ Alto custo operacional por hora</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- 3 PILARES DA SOLUÇÃO -->
-      <section class="section">
-        <div class="container">
-          <div class="section-header">
-            <h2>Engenharia pensada para a realidade do campo</h2>
-            <p>Combinamos eficiência real sob poeira, conformidade normativa rigorosa e viabilização financeira completa.</p>
-          </div>
-
-          <div class="cards-3">
-            <article class="feature-card">
-              <div class="feature-icon">🏦</div>
-              <h3>Engenharia Turnkey + Crédito Rural</h3>
-              <p>Projeto chave na mão dimensionado para abater a tarifa cheia de cargas contínuas e otimizar o autoconsumo frente à Lei 14.300 (Fio B), com dossiê técnico pronto para aprovação de até 100% via Pronamp (Sicredi, Banco do Brasil e cooperativas).</p>
-              <span class="feature-tag">Financiável em até 100%</span>
-            </article>
-
-            <article class="feature-card">
-              <div class="feature-icon">💧</div>
-              <h3>Kit Autolimpante Integrado</h3>
-              <p>Lavagem automatizada por bombeamento e aspersão alimentada pela própria energia gerada na usina. Mantém alta performance mesmo em ambientes rurais de poeira intensa — sem depender de funcionários subindo em telhados.</p>
-              <span class="feature-tag">Eficiência Real no Campo</span>
-            </article>
-
-            <article class="feature-card">
-              <div class="feature-icon">🔋</div>
-              <h3>Blindagem Opcional contra Apagões</h3>
-              <p>Arquitetura preparada para bancos de baterias LiFePO4 (3.000 a 6.000 ciclos, BMS de balanceamento ativo) + Chave de Transferência Automática (ATS) que protege ordenhas, resfriadores, aviários e câmaras frias contra quedas da rede.</p>
-              <span class="feature-tag">Proteção de Cargas Críticas</span>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <!-- SEGURANÇA NBR + CTA FINAL -->
-      <section class="section">
-        <div class="container">
-          <div class="norms-box">
-            <div>
-              <div class="eyebrow" style="margin-bottom:12px;">Padrão Industrial de Segurança</div>
-              <h2 style="font-size:1.75rem; line-height:1.2; margin-bottom:12px;">
-                Proteção contra sinistros que preserva seu seguro rural e destrava o Pronamp.
-              </h2>
-              <p style="color:var(--text-secondary); font-size:0.92rem; margin-bottom:20px;">
-                Nosso memorial fechado de componentes e checklist rigoroso de comissionamento em campo garantem longevidade superior a 25 anos com emissão de ART por engenheiro legalmente habilitado.
+          <div class="asymmetric-split">
+            <div class="split-intro">
+              <span class="section-kicker">Ferramentas Integradas</span>
+              <h2>Ambiente de pré-dimensionamento técnico</h2>
+              <p>
+                Utilize as ferramentas abaixo em sequência ou individualmente para estimar área de telhado,
+                potência instalada, geração mensal com dados de satélite e retorno financeiro em 25 anos.
               </p>
-              <div style="display:flex; flex-wrap:wrap; gap:10px;">
-                <button type="button" class="btn btn-primary" data-go-tab="location">
-                  📍 Começar pelo Mapa &amp; Telhado
-                </button>
-                <button type="button" class="btn btn-emerald" id="cta-bottom-pdf">
-                  📄 Baixar Estudo em PDF
-                </button>
-              </div>
+              <p class="split-note">
+                Os cálculos combinam séries históricas da NASA POWER, geometria solar e análise geométrica de telhado em Python.
+              </p>
             </div>
 
-            <ul class="norms-list">
-              <li>
-                <span>✅</span>
-                <div><strong>ABNT NBR 16690 (Proteção CC):</strong> Queda de tensão máxima de 3%, chaves seccionadoras e DPS dedicados para CC, conectores MC4 padronizados e proibição de disjuntores CA adaptados.</div>
-              </li>
-              <li>
-                <span>✅</span>
-                <div><strong>ABNT NBR 16612 (Cabeamento Solar):</strong> Cabos com dupla isolação em XLPE não halogenado, proteção UV, não propagação de chama e baixa emissão de fumos (LSZH).</div>
-              </li>
-              <li>
-                <span>✅</span>
-                <div><strong>ABNT NBR 17193:2025 (Prevenção a Incêndios):</strong> Interrupção de arco elétrico (AFCI), Desligamento Rápido (RSD) para atuação segura de bombeiros e vãos físicos de segurança.</div>
-              </li>
-              <li>
-                <span>✅</span>
-                <div><strong>Atendimento Presencial Ágil:</strong> Foco no Estado de São Paulo e Sul de Minas Gerais (Holambra, Circuito das Frutas, Amparo, Descalvado, São Carlos, Mogiana e Sul de MG).</div>
-              </li>
-            </ul>
+            <div class="tools-directory">
+              <article class="tool-row">
+                <div class="tool-row-index">01</div>
+                <div class="tool-row-body">
+                  <h3>Localização e Medição de Telhado</h3>
+                  <p>Seleção da propriedade no mapa satélite, consulta automática à climatologia NASA POWER e cálculo de área útil por polígono ou imagem de drone.</p>
+                </div>
+                <div class="tool-row-action">
+                  <button type="button" class="btn btn-secondary btn-sm" data-go-tab="location">Abrir</button>
+                </div>
+              </article>
+
+              <article class="tool-row">
+                <div class="tool-row-index">02</div>
+                <div class="tool-row-body">
+                  <h3>Simulador de Dimensionamento e Fluxo</h3>
+                  <p>Definição de consumo (kWh ou fatura), padrão de entrada, potência dos módulos, kit autolimpante e visualização do diagrama elétrico dia/noite.</p>
+                </div>
+                <div class="tool-row-action">
+                  <button type="button" class="btn btn-secondary btn-sm" data-go-tab="simulator">Abrir</button>
+                </div>
+              </article>
+
+              <article class="tool-row">
+                <div class="tool-row-index">03</div>
+                <div class="tool-row-body">
+                  <h3>Gráficos Financeiros e Relatório PDF</h3>
+                  <p>Comparativo mensal de consumo versus geração, curva acumulada de payback em 25 anos, estimativa de parcela Pronamp e emissão de resumo em PDF.</p>
+                </div>
+                <div class="tool-row-action">
+                  <button type="button" class="btn btn-secondary btn-sm" data-go-tab="reports">Abrir</button>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- ABA: ENGENHARIA (/engenharia)                                             -->
+    <!-- ========================================================================= -->
+    <div class="tab-view" id="tab-engineering" role="tabpanel">
+      <section class="section tab-section" id="sec-arquitetura">
+        <div class="container">
+          <div class="tab-header-bar">
+            <div>
+              <span class="section-kicker">Engenharia Aplicada</span>
+              <h2>Escopo Técnico e Análise Comparativa</h2>
+              <p>Arquitetura projetada para operação contínua no campo, controle de perdas por poeira e proteção de cargas críticas.</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" data-go-tab="simulator">
+              Abrir Simulador →
+            </button>
+          </div>
+
+          <div class="asymmetric-split">
+            <div class="split-intro">
+              <span class="section-kicker">Escopo Técnico</span>
+              <h2>Engenharia projetada para operação contínua no campo</h2>
+              <p>
+                Cada projeto parte da curva real de carga da propriedade, das condições ambientais locais e
+                das exigências de segurança contra sinistros.
+              </p>
+            </div>
+
+            <div class="spec-stack">
+              <article class="spec-block">
+                <div class="spec-block-head">
+                  <h3>Projeto Turnkey e Viabilização no Crédito Rural</h3>
+                  <span class="spec-tag">Pronamp / Cooperativas</span>
+                </div>
+                <p>
+                  Dimensionamento focado em cargas contínuas e maximização do autoconsumo frente à Lei 14.300 (Fio B),
+                  acompanhado de memorial descritivo e dossiê técnico pronto para análise em bancos e cooperativas de crédito.
+                </p>
+              </article>
+
+              <article class="spec-block">
+                <div class="spec-block-head">
+                  <h3>Sistema Autolimpante Integrado</h3>
+                  <span class="spec-tag">Operação sob Poeira</span>
+                </div>
+                <p>
+                  Lavagem automatizada por bombeamento e aspersão alimentada pela própria geração da usina.
+                  Preserva o rendimento dos módulos em áreas agrícolas com alta deposição de poeira, sem necessidade de acessos frequentes ao telhado.
+                </p>
+              </article>
+
+              <article class="spec-block">
+                <div class="spec-block-head">
+                  <h3>Expansão para Backup em Cargas Críticas</h3>
+                  <span class="spec-tag">LiFePO4 + ATS</span>
+                </div>
+                <p>
+                  Arquitetura preparada para integração de bancos de baterias de lítio ferro-fosfato (3.000 a 6.000 ciclos com BMS ativo)
+                  e Chave de Transferência Automática para proteger ordenhas, resfriadores, aviários e câmaras frias em quedas de rede.
+                </p>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TABELA COMPARATIVA TÉCNICA -->
+      <section class="section section-alt">
+        <div class="container">
+          <div class="section-header-left">
+            <span class="section-kicker">Análise Comparativa</span>
+            <h2>AgroSol Engenharia frente a alternativas comuns no campo</h2>
+            <p>Comparação objetiva de critérios técnicos, operacionais e financeiros em médio e longo prazo.</p>
+          </div>
+
+          <div class="compare-table-wrap">
+            <table class="compare-table">
+              <thead>
+                <tr>
+                  <th>Critério Técnico / Operacional</th>
+                  <th class="col-highlight">AgroSol Engenharia</th>
+                  <th>Integrador Solar Comum</th>
+                  <th>Gerador a Diesel</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Economia na fatura (Fio B otimizado)</strong></td>
+                  <td class="col-highlight"><span class="status-tag status-ok">Atende</span> Projeto focado em autoconsumo simultâneo</td>
+                  <td><span class="status-tag status-warn">Parcial</span> Foco predominante em preço inicial por kWp</td>
+                  <td><span class="status-tag status-no">Não atende</span> Custo contínuo elevado com combustível</td>
+                </tr>
+                <tr>
+                  <td><strong>Controle de perdas por poeira rural</strong></td>
+                  <td class="col-highlight"><span class="status-tag status-ok">Atende</span> Kit autolimpante alimentado pela usina</td>
+                  <td><span class="status-tag status-no">Não atende</span> Perda de geração ou limpeza manual em altura</td>
+                  <td><span class="status-tag status-neutral">N/A</span> Manutenção mecânica recorrente</td>
+                </tr>
+                <tr>
+                  <td><strong>Conformidade NBR 17193:2025 e seguro rural</strong></td>
+                  <td class="col-highlight"><span class="status-tag status-ok">Atende</span> AFCI, RSD, NBR 16690 e ART</td>
+                  <td><span class="status-tag status-warn">Parcial</span> Frequentemente sem adequação integral à norma</td>
+                  <td><span class="status-tag status-warn">Parcial</span> Risco de falha em interrupções prolongadas</td>
+                </tr>
+                <tr>
+                  <td><strong>Viabilização em crédito rural (Pronamp)</strong></td>
+                  <td class="col-highlight"><span class="status-tag status-ok">Atende</span> Dossiê técnico pronto para banco ou cooperativa</td>
+                  <td><span class="status-tag status-no">Não atende</span> Sem suporte documental estruturado</td>
+                  <td><span class="status-tag status-no">Não atende</span> Sem retorno patrimonial sobre a fatura</td>
+                </tr>
+                <tr>
+                  <td><strong>Proteção de cargas críticas em apagões</strong></td>
+                  <td class="col-highlight"><span class="status-tag status-ok">Atende</span> Opção híbrida ou off-grid com LiFePO4 e ATS</td>
+                  <td><span class="status-tag status-no">Não atende</span> Sistema desliga por anti-ilhamento</td>
+                  <td><span class="status-tag status-warn">Parcial</span> Alto custo operacional por hora ligada</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="tab-footer-nav">
+            <button type="button" class="btn btn-ghost" data-go-tab="home">← Voltar ao Início</button>
+            <button type="button" class="btn btn-primary" data-go-tab="norms">Ver Normas ABNT →</button>
           </div>
         </div>
       </section>
     </div>
 
     <!-- ========================================================================= -->
-    <!-- ABA 2: LOCALIZAÇÃO NO GOOGLE MAPS + MEDIÇÃO DE TELHADO (PYTHON)           -->
+    <!-- ABA: NORMAS ABNT (/normas)                                                -->
+    <!-- ========================================================================= -->
+    <div class="tab-view" id="tab-norms" role="tabpanel">
+      <section class="section tab-section" id="sec-normas">
+        <div class="container">
+          <div class="tab-header-bar">
+            <div>
+              <span class="section-kicker">Conformidade Normativa</span>
+              <h2>Normas ABNT, Segurança Elétrica e Documentação</h2>
+              <p>Requisitos técnicos aplicados em projeto, especificação de materiais e comissionamento para preservação do seguro rural.</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="cta-bottom-pdf">
+              Gerar Resumo Técnico em PDF
+            </button>
+          </div>
+
+          <div class="norms-box">
+            <div class="norms-intro">
+              <span class="section-kicker">Padrão de Comissionamento</span>
+              <h2>Segurança elétrica e documental para seguro rural e financiamento</h2>
+              <p>
+                Memorial fechado de componentes, checklist formal de comissionamento em campo e emissão de ART
+                por engenheiro legalmente habilitado, assegurando longevidade operacional acima de 25 anos.
+              </p>
+              <div class="norms-actions">
+                <button type="button" class="btn btn-primary" data-go-tab="location">
+                  Iniciar pela Localização e Telhado
+                </button>
+                <button type="button" class="btn btn-secondary" data-go-tab="simulator">
+                  Abrir Simulador
+                </button>
+              </div>
+            </div>
+
+            <dl class="norms-list">
+              <div class="norm-item">
+                <dt>ABNT NBR 16690 — Proteção em Corrente Contínua</dt>
+                <dd>Queda de tensão máxima de 3%, chaves seccionadoras e DPS dedicados para CC, conectores MC4 padronizados e proibição de disjuntores CA adaptados.</dd>
+              </div>
+              <div class="norm-item">
+                <dt>ABNT NBR 16612 — Cabeamento Fotovoltaico</dt>
+                <dd>Cabos com dupla isolação em XLPE não halogenado, resistência UV, não propagação de chama e baixa emissão de fumaça (LSZH).</dd>
+              </div>
+              <div class="norm-item">
+                <dt>ABNT NBR 17193:2025 — Prevenção a Incêndios</dt>
+                <dd>Interrupção de arco elétrico (AFCI), Desligamento Rápido (RSD) para atuação segura de equipes de emergência e vãos físicos de segurança.</dd>
+              </div>
+              <div class="norm-item">
+                <dt>Atendimento Presencial Regional</dt>
+                <dd>Cobertura operacional no Interior de São Paulo e Sul de Minas Gerais (Holambra, Circuito das Frutas, Amparo, Descalvado, São Carlos, Mogiana e Sul de MG).</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="tab-footer-nav">
+            <button type="button" class="btn btn-ghost" data-go-tab="engineering">← Voltar: Engenharia</button>
+            <button type="button" class="btn btn-primary" data-go-tab="location">Ir para Localização e Telhado →</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- ABA 2: LOCALIZAÇÃO NO MAPA SATÉLITE + MEDIÇÃO DE TELHADO (PYTHON)         -->
     <!-- ========================================================================= -->
     <div class="tab-view" id="tab-location" role="tabpanel">
       <section class="section tab-section">
         <div class="container">
           <div class="tab-header-bar">
             <div>
-              <h2>Localização no Google Maps &amp; Área do Telhado</h2>
-              <p>Escolha o local da propriedade para puxar a climatologia real da NASA POWER e meça a área do telhado com o motor Python.</p>
+              <span class="section-kicker">Ferramenta 01</span>
+              <h2>Localização no Mapa Satélite e Medição de Telhado</h2>
+              <p>Defina as coordenadas da propriedade para consultar a climatologia NASA POWER e meça a área útil do telhado com o motor Python.</p>
             </div>
             <button type="button" class="btn btn-primary btn-sm" data-go-tab="simulator">
-              Ir para Simulador &amp; Casinha →
+              Avançar para o Simulador →
             </button>
           </div>
 
-          <!-- PASSO 1: LOCALIZAÇÃO (ENDEREÇO COM DROPDOWN OU GOOGLE MAPS) -->
-          <div class="geo-workbench-v2" aria-label="Localização do projeto no Google Maps">
+          <!-- PASSO 1: LOCALIZAÇÃO -->
+          <div class="geo-workbench-v2" aria-label="Localização do projeto no mapa">
             <div class="geo-v2-top">
               <div>
                 <span class="geo-badge-internal">PASSO 1 • LOCALIZAÇÃO DO IMÓVEL</span>
@@ -315,10 +476,10 @@
 
               <div class="loc-mode-buttons" role="group" aria-label="Modo de seleção do local">
                 <button type="button" class="loc-mode-btn active" id="btn-loc-address" data-loc-mode="address">
-                  📍 Digitar Endereço
+                  Digitar Endereço
                 </button>
                 <button type="button" class="loc-mode-btn" id="btn-loc-gmaps" data-loc-mode="gmaps">
-                  🗺️ Google Maps
+                  Link ou Coordenadas
                 </button>
               </div>
             </div>
@@ -326,21 +487,24 @@
             <!-- Modo A: Busca por Endereço com Dropdown -->
             <div class="address-search-wrap" id="panel-loc-address">
               <div class="autocomplete-box">
-                <span class="search-icon">🔍</span>
+                <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8"/>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
                 <input
                   type="text"
                   id="address-autocomplete-input"
                   class="input address-input"
                   autocomplete="off"
-                  placeholder="Digite o endereço, cidade ou fazenda (ex.: Holambra SP, Estrada Municipal...)..."
+                  placeholder="Digite o endereço, município ou propriedade (ex.: Holambra SP, Estrada Municipal...)"
                 />
-                <button type="button" class="btn btn-emerald btn-sm" id="address-search-btn">Encontrar</button>
+                <button type="button" class="btn btn-primary btn-sm" id="address-search-btn">Encontrar</button>
                 <div class="autocomplete-dropdown" id="address-dropdown" role="listbox" aria-label="Sugestões de endereço"></div>
               </div>
               <div class="geo-search-msg" id="geo-search-msg"></div>
             </div>
 
-            <!-- Modo B: Selecionar direto no Google Maps / Colar Link -->
+            <!-- Modo B: Link do Google Maps / Coordenadas -->
             <div class="gmaps-mode-bar" id="panel-loc-gmaps" style="display:none;">
               <form class="geo-search-row" id="geo-gmaps-form">
                 <input
@@ -349,15 +513,15 @@
                   class="input"
                   placeholder="Clique no mapa abaixo ou cole um link do Google Maps (ex.: https://www.google.com/maps/@-22.90,-47.06,17z)"
                 />
-                <button type="submit" class="btn btn-emerald btn-sm">Ir para o Ponto</button>
+                <button type="submit" class="btn btn-primary btn-sm">Ir para o Ponto</button>
                 <a id="open-gmaps-link" href="https://www.google.com/maps/@-22.9056,-47.0608,18z" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">
                   Abrir Google Maps ↗
                 </a>
               </form>
-              <div class="gmaps-tip">💡 Dica: clique diretamente em cima do telhado no mapa satélite ou arraste o pino verde para máxima precisão.</div>
+              <div class="gmaps-tip">Clique diretamente sobre o telhado no mapa satélite ou arraste o marcador para ajustar as coordenadas.</div>
             </div>
 
-            <!-- Mapa Satélite Google + Análise Automática -->
+            <!-- Mapa Satélite + Telemetria -->
             <div class="geo-v2-body">
               <div class="map-canvas-wrap">
                 <div class="map-layer-float" role="group" aria-label="Estilo do mapa">
@@ -366,7 +530,7 @@
                 </div>
                 <div id="solar-map"></div>
                 <div class="map-coords-overlay" id="map-coords-badge">
-                  📍 Campinas / Região (SP) • -22.9056, -47.0608
+                  Campinas / Região (SP) • -22.9056, -47.0608
                 </div>
               </div>
 
@@ -377,9 +541,9 @@
                 </div>
 
                 <div class="auto-orient-card" id="auto-orient-card">
-                  <div class="auto-orient-title">🤖 Análise Automática do Software</div>
+                  <div class="auto-orient-title">Análise Automática de Orientação</div>
                   <p id="auto-orient-desc">
-                    Orientação e inclinação ideais calculadas automaticamente pela latitude do local. Ao enviar uma imagem do telhado abaixo, o Python ajusta a orientação automaticamente.
+                    Orientação e inclinação ideais calculadas automaticamente pela latitude do local. Ao enviar uma imagem do telhado abaixo, o motor Python ajusta a orientação conforme o polígono demarcado.
                   </p>
                 </div>
 
@@ -387,18 +551,17 @@
               </div>
             </div>
 
-            <!-- Pergunta interativa ao selecionar um endereço/ponto no Google Maps -->
+            <!-- Confirmação para capturar imagem de satélite do ponto selecionado -->
             <div class="sat-roof-prompt" id="satellite-roof-prompt" style="display:none;" role="region" aria-label="Usar imagem de satélite como foto do telhado">
               <div class="sat-prompt-info">
-                <span class="sat-prompt-icon">🛰️</span>
                 <div>
-                  <strong>Deseja usar a imagem de satélite deste local como foto do telhado?</strong>
-                  <span id="sat-prompt-location">Local selecionado no Google Maps</span>
+                  <strong>Usar a imagem de satélite deste local para medição do telhado?</strong>
+                  <span id="sat-prompt-location">Local selecionado no mapa</span>
                 </div>
               </div>
               <div class="sat-prompt-actions">
                 <button type="button" class="btn btn-primary btn-sm" id="btn-use-sat-roof">
-                  ✅ Sim, usar como foto do telhado
+                  Usar imagem de satélite
                 </button>
                 <button type="button" class="btn btn-ghost btn-sm" id="btn-dismiss-sat-roof">
                   Agora não
@@ -412,26 +575,27 @@
 
           <div class="tab-footer-nav">
             <button type="button" class="btn btn-ghost" data-go-tab="home">← Voltar ao Início</button>
-            <button type="button" class="btn btn-primary" data-go-tab="simulator">Avançar: Simulador &amp; Casinha →</button>
+            <button type="button" class="btn btn-primary" data-go-tab="simulator">Avançar: Simulador e Fluxo →</button>
           </div>
         </div>
       </section>
     </div>
 
     <!-- ========================================================================= -->
-    <!-- ABA 3: SIMULADOR DE DIMENSIONAMENTO & CASINHA INTERATIVA                  -->
+    <!-- ABA 3: SIMULADOR DE DIMENSIONAMENTO & DIAGRAMA INTERATIVO                 -->
     <!-- ========================================================================= -->
     <div class="tab-view" id="tab-simulator" role="tabpanel">
       <section class="section tab-section" id="simulador">
         <div class="container">
           <div class="tab-header-bar">
             <div>
-              <h2>Simulador de Dimensionamento &amp; Casinha Interativa</h2>
-              <p>Ajuste o consumo ou fatura e veja o telhado reagir em tempo real com as placas exatas, fluxo energético e viabilidade.</p>
+              <span class="section-kicker">Ferramenta 02</span>
+              <h2>Simulador de Dimensionamento e Fluxo Energético</h2>
+              <p>Ajuste o consumo mensal ou o valor da fatura para recalcular módulos, inversor, área necessária e fluxo elétrico em tempo real.</p>
             </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-ghost btn-sm" data-go-tab="location">📍 Alterar Local / Telhado</button>
-              <button type="button" class="btn btn-emerald btn-sm" data-go-tab="reports">📊 Ver Gráficos &amp; PDF →</button>
+            <div class="header-actions-group">
+              <button type="button" class="btn btn-ghost btn-sm" data-go-tab="location">Alterar Local / Telhado</button>
+              <button type="button" class="btn btn-primary btn-sm" data-go-tab="reports">Ver Gráficos e PDF →</button>
             </div>
           </div>
 
@@ -439,11 +603,11 @@
           <div class="active-loc-strip" id="active-loc-strip"></div>
 
           <!-- Cenários Rápidos -->
-          <div class="preset-bar" role="group" aria-label="Cenários rápidos de teste">
-            <span class="preset-label">Cenários rápidos:</span>
-            <button type="button" class="preset-chip" data-preset="low">Baixo • Sede / Residência (400 kWh)</button>
-            <button type="button" class="preset-chip active" data-preset="medium">Médio • Ordenha / Sítio (2.500 kWh)</button>
-            <button type="button" class="preset-chip" data-preset="high">Alto • Aviário / Câmara Fria (6.800 kWh)</button>
+          <div class="preset-bar" role="group" aria-label="Cenários rápidos de referência">
+            <span class="preset-label">Cenários de referência:</span>
+            <button type="button" class="preset-chip" data-preset="low">Baixo — Sede / Residência (400 kWh)</button>
+            <button type="button" class="preset-chip active" data-preset="medium">Médio — Ordenha / Sítio (2.500 kWh)</button>
+            <button type="button" class="preset-chip" data-preset="high">Alto — Aviário / Câmara Fria (6.800 kWh)</button>
           </div>
 
           <div class="calc-layout">
@@ -451,7 +615,7 @@
             <aside class="panel" aria-label="Parâmetros da simulação">
               <div class="panel-title">
                 <span>Parâmetros do Projeto</span>
-                <span style="font-size:0.74rem; color:var(--emerald-bright); font-weight:600;">Tempo Real</span>
+                <span class="panel-status">Cálculo em tempo real</span>
               </div>
 
               <div class="segmented" role="tablist">
@@ -465,7 +629,6 @@
                   <strong id="label-kwh">2.500 kWh/mês</strong>
                 </label>
                 <input type="number" id="input-kwh" class="input" min="100" max="30000" step="50" value="2500" />
-                <input type="range" id="range-kwh" class="range-slider" min="150" max="10000" step="50" value="2500" />
               </div>
 
               <div class="field" id="group-bill" style="display:none;">
@@ -526,29 +689,31 @@
 
               <details class="adv-details">
                 <summary>
-                  <span>⚙️ Configurações Avançadas (PR &amp; Simultaneidade)</span>
-                  <span>▾</span>
+                  <span>Configurações Avançadas (PR e Simultaneidade)</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
                 </summary>
                 <div class="adv-body">
-                  <div class="field">
-                    <label for="input-pr">
-                      <span>Performance Ratio (PR)</span>
-                      <strong id="label-pr">80%</strong>
-                    </label>
-                    <input type="range" id="input-pr" class="range-slider" min="70" max="88" step="1" value="80" />
-                  </div>
-                  <div class="field">
-                    <label for="input-simult">
-                      <span>Autoconsumo Simultâneo (Fio B)</span>
-                      <strong id="label-simult">55%</strong>
-                    </label>
-                    <input type="range" id="input-simult" class="range-slider" min="20" max="85" step="5" value="55" />
+                  <div class="field-row">
+                    <div class="field">
+                      <label for="input-pr">
+                        <span>Performance Ratio (%)</span>
+                        <strong id="label-pr">80%</strong>
+                      </label>
+                      <input type="number" id="input-pr" class="input" min="70" max="88" step="1" value="80" />
+                    </div>
+                    <div class="field">
+                      <label for="input-simult">
+                        <span>Simultaneidade (%)</span>
+                        <strong id="label-simult">55%</strong>
+                      </label>
+                      <input type="number" id="input-simult" class="input" min="20" max="85" step="5" value="55" />
+                    </div>
                   </div>
                 </div>
               </details>
             </aside>
 
-            <!-- COLUNA DIREITA: CASINHA INTERATIVA -->
+            <!-- COLUNA DIREITA: DIAGRAMA INTERATIVO -->
             <div>
               <div id="house-simulator-root"></div>
             </div>
@@ -559,8 +724,8 @@
           <div class="eng-strip" id="eng-strip"></div>
 
           <div class="tab-footer-nav">
-            <button type="button" class="btn btn-ghost" data-go-tab="location">← Voltar: Localização &amp; Telhado</button>
-            <button type="button" class="btn btn-primary" data-go-tab="reports">Avançar: Gráficos &amp; Relatório PDF →</button>
+            <button type="button" class="btn btn-ghost" data-go-tab="location">← Voltar: Localização e Telhado</button>
+            <button type="button" class="btn btn-primary" data-go-tab="reports">Avançar: Gráficos e Relatório PDF →</button>
           </div>
         </div>
       </section>
@@ -574,11 +739,12 @@
         <div class="container">
           <div class="tab-header-bar">
             <div>
-              <h2>Gráficos de Geração, Payback 25 Anos &amp; Relatório PDF</h2>
-              <p>Análise financeira completa com sazonalidade mensal real (NASA POWER), financiamento Pronamp e exportação técnica em PDF.</p>
+              <span class="section-kicker">Ferramenta 03</span>
+              <h2>Gráficos de Geração, Payback 25 Anos e Relatório PDF</h2>
+              <p>Análise financeira com sazonalidade mensal (NASA POWER), estimativa de financiamento Pronamp e exportação técnica em PDF.</p>
             </div>
             <button type="button" class="btn btn-primary btn-sm" id="top-pdf-btn">
-              📄 Baixar Resumo em PDF
+              Baixar Resumo em PDF
             </button>
           </div>
 
@@ -596,7 +762,7 @@
 
           <div class="tab-footer-nav">
             <button type="button" class="btn btn-ghost" data-go-tab="simulator">← Voltar ao Simulador</button>
-            <button type="button" class="btn btn-emerald" data-go-tab="home">☀️ Voltar à Página Inicial</button>
+            <button type="button" class="btn btn-secondary" data-go-tab="home">Voltar à Página Inicial</button>
           </div>
         </div>
       </section>
@@ -604,25 +770,25 @@
 
   </main>
 
-  <!-- ==================== FOOTER ==================== -->
+  <!-- ==================== RODAPÉ ==================== -->
   <footer class="footer">
     <div class="container footer-inner">
       <div>
-        <strong style="color:var(--text-primary);">AgroSol Engenharia Solar</strong> — Engenharia Fotovoltaica Turnkey para o Agronegócio.
+        <strong class="footer-brand">AgroSol Engenharia Solar</strong> — Engenharia Fotovoltaica Turnkey para o Agronegócio.
       </div>
       <div>
-        Atendimento presencial no raio de até 6h de Campinas-SP (Interior Paulista &amp; Sul de Minas).
+        Atendimento presencial no raio de 6h a partir de Campinas-SP (Interior Paulista e Sul de Minas Gerais).
       </div>
     </div>
   </footer>
 
-  <!-- ==================== MODAL DE CAPTURA DE LEADS + PDF ==================== -->
+  <!-- ==================== MODAL DE RESUMO TÉCNICO & PDF ==================== -->
   <div class="modal-backdrop" id="lead-modal" aria-hidden="true">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="modal-head">
         <div>
-          <h3 id="modal-title">Baixar Resumo Técnico em PDF</h3>
-          <p style="font-size:0.82rem; color:var(--text-secondary);">Receba o relatório completo da sua simulação com viabilidade Pronamp.</p>
+          <h3 id="modal-title">Gerar Resumo Técnico em PDF</h3>
+          <p class="modal-sub">Preencha a identificação da propriedade para constar no relatório técnico e no demonstrativo Pronamp.</p>
         </div>
         <button type="button" class="modal-close" id="modal-close-btn" aria-label="Fechar">&times;</button>
       </div>
@@ -631,27 +797,27 @@
 
       <form id="lead-form">
         <div class="field">
-          <label for="lead-name"><span>Seu Nome / Nome da Propriedade *</span></label>
-          <input type="text" id="lead-name" class="input" placeholder="Ex.: João Silva — Fazenda Boa Vista" required />
+          <label for="lead-name"><span>Nome / Propriedade *</span></label>
+          <input type="text" id="lead-name" class="input" placeholder="Informe seu nome ou nome da propriedade" required />
         </div>
         <div class="field">
           <label for="lead-whatsapp"><span>WhatsApp com DDD *</span></label>
-          <input type="tel" id="lead-whatsapp" class="input" placeholder="(19) 99999-9999" required />
+          <input type="tel" id="lead-whatsapp" class="input" placeholder="(00) 00000-0000" required />
         </div>
         <div class="field">
           <label for="lead-email"><span>E-mail (opcional)</span></label>
-          <input type="email" id="lead-email" class="input" placeholder="contato@fazenda.com.br" />
+          <input type="email" id="lead-email" class="input" placeholder="nome@dominio.com.br" />
         </div>
         <button type="submit" class="btn btn-primary" style="width:100%; margin-top:6px;">
-          📄 Gerar e Baixar PDF Agora
+          Gerar e Baixar PDF
         </button>
         <div class="form-feedback" id="form-feedback">
-          ✅ PDF gerado com sucesso! O download foi iniciado no seu navegador.
+          PDF gerado com sucesso. O download foi iniciado no navegador.
         </div>
       </form>
     </div>
   </div>
 
-  <script type="module" src="./src/app.js"></script>
+  <script type="module" src="/src/app.js"></script>
 </body>
 </html>

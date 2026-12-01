@@ -34,8 +34,8 @@ export function renderGenerationChart(container, calc) {
     const val = Math.round((maxVal / yTicks) * i);
     const y = pad.top + plotH - (val / maxVal) * plotH;
     gridLines += `
-      <line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${W - pad.right}" y2="${y.toFixed(1)}" stroke="rgba(148,163,184,0.12)" stroke-width="1"/>
-      <text x="${pad.left - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="#94a3b8" font-size="10" font-family="Inter, sans-serif">${val.toLocaleString('pt-BR')}</text>
+      <line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${W - pad.right}" y2="${y.toFixed(1)}" stroke="#E2E6E2" stroke-width="1"/>
+      <text x="${pad.left - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="#4B5852" font-size="10" font-family="Inter, sans-serif">${val.toLocaleString('pt-BR')}</text>
     `;
   }
 
@@ -54,9 +54,9 @@ export function renderGenerationChart(container, calc) {
     bars += `
       <g class="chart-bar-group">
         <title>${d.month}: Consumo ${d.consumption.toLocaleString('pt-BR')} kWh | Geração ${d.generation.toLocaleString('pt-BR')} kWh</title>
-        <rect x="${(cx - barW - 1.5).toFixed(1)}" y="${yCons.toFixed(1)}" width="${barW.toFixed(1)}" height="${hCons.toFixed(1)}" rx="3" fill="#475569" opacity="0.85"/>
-        <rect x="${(cx + 1.5).toFixed(1)}" y="${yGen.toFixed(1)}" width="${barW.toFixed(1)}" height="${hGen.toFixed(1)}" rx="3" fill="url(#genBarGrad)"/>
-        <text x="${cx.toFixed(1)}" y="${H - 14}" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family="Inter, sans-serif">${d.month}</text>
+        <rect x="${(cx - barW - 1.5).toFixed(1)}" y="${yCons.toFixed(1)}" width="${barW.toFixed(1)}" height="${hCons.toFixed(1)}" rx="2" fill="#9AA6A0"/>
+        <rect x="${(cx + 1.5).toFixed(1)}" y="${yGen.toFixed(1)}" width="${barW.toFixed(1)}" height="${hGen.toFixed(1)}" rx="2" fill="#14452F"/>
+        <text x="${cx.toFixed(1)}" y="${H - 14}" text-anchor="middle" fill="#4B5852" font-size="10.5" font-family="Inter, sans-serif">${d.month}</text>
       </g>
     `;
   });
@@ -73,12 +73,6 @@ export function renderGenerationChart(container, calc) {
       </div>
     </div>
     <svg viewBox="0 0 ${W} ${H}" class="chart-svg" role="img" aria-label="Gráfico de Consumo vs Geração Mensal">
-      <defs>
-        <linearGradient id="genBarGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#34d399"/>
-          <stop offset="100%" stop-color="#059669"/>
-        </linearGradient>
-      </defs>
       ${gridLines}
       ${bars}
     </svg>
@@ -113,13 +107,13 @@ export function renderPaybackChart(container, calc) {
     const isMinCloseToZero = !isZero && val < 0 && Math.abs(y - zeroY) < 16;
     gridLines += `
       <line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${W - pad.right}" y2="${y.toFixed(1)}"
-        stroke="${isZero ? 'rgba(245,158,11,0.5)' : 'rgba(148,163,184,0.12)'}"
-        stroke-width="${isZero ? 1.4 : 1}"
+        stroke="${isZero ? '#C88A1E' : '#E2E6E2'}"
+        stroke-width="${isZero ? 1.3 : 1}"
         ${isZero ? 'stroke-dasharray="4 3"' : ''}/>
       ${
         isMinCloseToZero
           ? ''
-          : `<text x="${pad.left - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="${isZero ? '#fbbf24' : '#94a3b8'}" font-size="10" font-family="Inter, sans-serif">
+          : `<text x="${pad.left - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="${isZero ? '#B47B12' : '#4B5852'}" font-size="10" font-family="Inter, sans-serif">
               ${formatCurrencyShort(val)}
             </text>`
       }
@@ -130,7 +124,7 @@ export function renderPaybackChart(container, calc) {
   let xLabels = '';
   [0, 5, 10, 15, 20, 25].forEach((yr) => {
     const x = xOf(yr);
-    xLabels += `<text x="${x.toFixed(1)}" y="${H - 14}" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family="Inter, sans-serif">Ano ${yr}</text>`;
+    xLabels += `<text x="${x.toFixed(1)}" y="${H - 14}" text-anchor="middle" fill="#4B5852" font-size="10.5" font-family="Inter, sans-serif">Ano ${yr}</text>`;
   });
 
   // Caminho da linha e área
@@ -151,7 +145,7 @@ export function renderPaybackChart(container, calc) {
       return `
         <g>
           <title>Ano ${yr}: Saldo Acumulado ${p.cumulativeNet.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })}</title>
-          <circle cx="${xOf(yr).toFixed(1)}" cy="${yOf(p.cumulativeNet).toFixed(1)}" r="4" fill="${p.cumulativeNet >= 0 ? '#10b981' : '#f59e0b'}" stroke="#071118" stroke-width="1.5"/>
+          <circle cx="${xOf(yr).toFixed(1)}" cy="${yOf(p.cumulativeNet).toFixed(1)}" r="3.8" fill="${p.cumulativeNet >= 0 ? '#14452F' : '#B47B12'}" stroke="#FFFFFF" stroke-width="1.5"/>
         </g>
       `;
     })
@@ -166,21 +160,15 @@ export function renderPaybackChart(container, calc) {
       <div class="chart-pill-payback">Payback: ${calc.financial.paybackFormatted}</div>
     </div>
     <svg viewBox="0 0 ${W} ${H}" class="chart-svg" role="img" aria-label="Gráfico da Curva de Payback em 25 anos">
-      <defs>
-        <linearGradient id="paybackAreaGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#10b981" stop-opacity="0.35"/>
-          <stop offset="100%" stop-color="#10b981" stop-opacity="0.02"/>
-        </linearGradient>
-      </defs>
       ${gridLines}
       ${xLabels}
-      <path d="${areaPath}" fill="url(#paybackAreaGrad)"/>
-      <path d="${linePath}" fill="none" stroke="#10b981" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="${areaPath}" fill="rgba(20, 69, 47, 0.08)"/>
+      <path d="${linePath}" fill="none" stroke="#14452F" stroke-width="2.4" stroke-linejoin="round"/>
       <!-- Marco do ponto de equilíbrio (Payback) -->
-      <line x1="${pbX.toFixed(1)}" y1="${pad.top}" x2="${pbX.toFixed(1)}" y2="${zeroY.toFixed(1)}" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="3 3"/>
-      <circle cx="${pbX.toFixed(1)}" cy="${zeroY.toFixed(1)}" r="5.5" fill="#f59e0b" stroke="#071118" stroke-width="2"/>
-      <rect x="${Math.min(pbX - 36, W - 125).toFixed(1)}" y="${(pad.top - 2).toFixed(1)}" width="84" height="18" rx="9" fill="#f59e0b"/>
-      <text x="${(Math.min(pbX - 36, W - 125) + 42).toFixed(1)}" y="${(pad.top + 10.5).toFixed(1)}" text-anchor="middle" fill="#071118" font-size="9.5" font-weight="700" font-family="Inter, sans-serif">
+      <line x1="${pbX.toFixed(1)}" y1="${pad.top}" x2="${pbX.toFixed(1)}" y2="${zeroY.toFixed(1)}" stroke="#B47B12" stroke-width="1.2" stroke-dasharray="3 3"/>
+      <circle cx="${pbX.toFixed(1)}" cy="${zeroY.toFixed(1)}" r="5" fill="#B47B12" stroke="#FFFFFF" stroke-width="2"/>
+      <rect x="${Math.min(pbX - 36, W - 125).toFixed(1)}" y="${(pad.top - 2).toFixed(1)}" width="84" height="18" rx="4" fill="#B47B12"/>
+      <text x="${(Math.min(pbX - 36, W - 125) + 42).toFixed(1)}" y="${(pad.top + 10.5).toFixed(1)}" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="600" font-family="Inter, sans-serif">
         Retorno ~${paybackYr.toFixed(1)}a
       </text>
       ${keyDots}

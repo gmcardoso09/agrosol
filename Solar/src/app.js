@@ -90,7 +90,7 @@ function fmtMoney(val) {
 function populateLocations() {
   const sel = document.getElementById('select-location');
   const priorityGroup = document.createElement('optgroup');
-  priorityGroup.label = '⭐ Polos Prioritários AgroSol (SP e Sul de Minas)';
+  priorityGroup.label = 'Polos Prioritários AgroSol (SP e Sul de Minas)';
 
   const statesGroup = document.createElement('optgroup');
   statesGroup.label = 'Demais Estados do Brasil (Média Estadual)';
@@ -211,7 +211,7 @@ function renderGeoTelemetry(calc) {
 
   const badge = document.getElementById('map-coords-badge');
   if (badge) {
-    badge.textContent = `📍 ${state.locationLabel} • ${state.lat.toFixed(5)}, ${state.lon.toFixed(5)}`;
+    badge.textContent = `${state.locationLabel} • ${state.lat.toFixed(5)}, ${state.lon.toFixed(5)}`;
   }
   const gmapsLink = document.getElementById('open-gmaps-link');
   if (gmapsLink) {
@@ -248,23 +248,67 @@ function kpiCardsHtml(calc) {
   `;
 }
 
-function switchTab(tabName) {
-  state.activeTab = tabName;
+// Rotas SPA por aba (/simulador, /localizacao, /graficos, /engenharia, /normas)
+const TAB_TO_PATH = {
+  home: '/',
+  location: '/localizacao',
+  simulator: '/simulador',
+  reports: '/graficos',
+  engineering: '/engenharia',
+  norms: '/normas',
+};
+
+const PATH_TO_TAB = {
+  '/': 'home',
+  '/inicio': 'home',
+  '/localizacao': 'location',
+  '/simulador': 'simulator',
+  '/graficos': 'reports',
+  '/engenharia': 'engineering',
+  '/normas': 'norms',
+};
+
+function getTabFromPathname(pathname) {
+  const normalized = (pathname || '/').replace(/\/+$/, '') || '/';
+  return PATH_TO_TAB[normalized] || 'home';
+}
+
+function switchTab(tabName, { pushHistory = true } = {}) {
+  const resolvedTab = TAB_TO_PATH[tabName] ? tabName : 'home';
+  state.activeTab = resolvedTab;
+
+  if (pushHistory && window.location.protocol !== 'file:') {
+    const targetPath = TAB_TO_PATH[resolvedTab];
+    const currentPath = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+    if (currentPath !== targetPath) {
+      window.history.pushState({ tab: resolvedTab }, '', targetPath);
+    }
+  }
 
   document.querySelectorAll('.app-tab').forEach((btn) => {
-    const isActive = btn.dataset.tab === tabName;
+    const isActive = btn.dataset.tab === resolvedTab;
     btn.classList.toggle('active', isActive);
-    btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+    if (btn.classList.contains('nav-link')) {
+      if (isActive) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+    }
   });
 
+  // Destaca o botão "Ferramentas" quando uma ferramenta estiver aberta
+  const toolsTrigger = document.getElementById('tools-dropdown-btn');
+  if (toolsTrigger) {
+    const isToolTab = resolvedTab === 'location' || resolvedTab === 'simulator' || resolvedTab === 'reports';
+    toolsTrigger.classList.toggle('has-active-child', isToolTab);
+  }
+
   document.querySelectorAll('.tab-view').forEach((panel) => {
-    panel.classList.toggle('active', panel.id === `tab-${tabName}`);
+    panel.classList.toggle('active', panel.id === `tab-${resolvedTab}`);
   });
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
 
   // Garante que o Leaflet recalcule o tamanho do mapa satélite ao abrir a aba de Localização
-  if (tabName === 'location' && mapPicker) {
+  if (resolvedTab === 'location' && mapPicker) {
     mapPicker.invalidateSize();
   }
 }
@@ -280,12 +324,12 @@ function renderDashboard(calc) {
   if (locStrip) {
     locStrip.innerHTML = `
       <div>
-        📍 Local ativo: <strong>${inputs.location.label}</strong> (${inputs.lat.toFixed(4)}, ${inputs.lon.toFixed(4)}) •
+        Local ativo: <strong>${inputs.location.label}</strong> (${inputs.lat.toFixed(4)}, ${inputs.lon.toFixed(4)}) •
         POA: <strong>${solarGeo.annualPoa} kWh/m²·d</strong> •
         Orientação: <strong>${inputs.azimuthLabel}</strong> (${inputs.tiltDeg}°)
         ${state.roofImageResult ? ` • Telhado medido (Python): <strong>${state.roofImageResult.usableAreaM2} m² úteis</strong>` : ''}
       </div>
-      <span style="font-size:0.76rem; color:var(--amber-bright); font-weight:600;">${solarGeo.isLiveNasa ? '🛰️ NASA POWER Real' : 'Base Regional'}</span>
+      <span class="source-badge">${solarGeo.isLiveNasa ? 'NASA POWER' : 'Base Regional'}</span>
     `;
   }
 
@@ -318,22 +362,22 @@ function renderDashboard(calc) {
 
   document.getElementById('pronamp-banner').innerHTML = `
     <div>
-      <h4>🏦 Financiamento Rural Pronamp: parcela est. de ${fmtMoney(financial.pronampMonthlyInstallment)}/mês vs. economia de ${fmtMoney(financial.monthlySavings)}/mês</h4>
+      <h4>Financiamento Rural Pronamp: parcela est. de ${fmtMoney(financial.pronampMonthlyInstallment)}/mês vs. economia de ${fmtMoney(financial.monthlySavings)}/mês</h4>
       <p>
         ${
           financial.monthlySavings >= financial.pronampMonthlyInstallment
-            ? 'A própria economia na conta de luz paga a parcela e ainda gera fluxo de caixa positivo desde o 1º mês!'
-            : 'Entregamos o dossiê técnico completo (ART + NBR 17193:2025) para aprovar até 100% no banco ou cooperativa.'
+            ? 'A economia mensal estimada na fatura supera o valor da parcela desde o início da operação.'
+            : 'Entregamos o dossiê técnico completo (ART e NBR 17193:2025) para análise em banco ou cooperativa.'
         }
         ${
           inputs.includeSelfCleaning
-            ? ` • Kit Autolimpante incluso (protege até ${fmtMoney(financial.dustLossAvoidedAnnualR)}/ano contra poeira).`
+            ? ` • Kit Autolimpante incluso (protege até ${fmtMoney(financial.dustLossAvoidedAnnualR)}/ano contra perdas por poeira).`
             : ''
         }
       </p>
     </div>
     <button type="button" class="btn btn-primary" id="open-pdf-modal-btn">
-      📄 Baixar Resumo em PDF
+      Baixar Resumo em PDF
     </button>
   `;
 
@@ -348,7 +392,6 @@ function syncFormLabels() {
   document.getElementById('label-simult').textContent = `${Math.round(state.simultaneousRatio * 100)}%`;
 
   document.getElementById('input-kwh').value = state.monthlyKwh;
-  document.getElementById('range-kwh').value = Math.min(10000, Math.max(150, state.monthlyKwh));
   document.getElementById('input-bill').value = state.monthlyBill;
   document.getElementById('input-tariff').value = state.tariff;
   document.getElementById('input-hsp').value = Number(state.hspOverride.toFixed(2));
@@ -458,7 +501,6 @@ function renderAddressDropdown(items) {
     .map(
       (item, idx) => `
         <button type="button" class="ac-item" data-ac-idx="${idx}" role="option">
-          <span>📍</span>
           <div>
             <div class="ac-item-title">${item.title}</div>
             ${item.subtitle ? `<div class="ac-item-sub">${item.subtitle}</div>` : ''}
@@ -476,7 +518,7 @@ function renderAddressDropdown(items) {
       if (!chosen) return;
       dd.classList.remove('open');
       document.getElementById('address-autocomplete-input').value = chosen.fullLabel || chosen.title;
-      document.getElementById('geo-search-msg').textContent = `✅ Local selecionado no Google Maps: ${chosen.title}`;
+      document.getElementById('geo-search-msg').textContent = `Local selecionado no mapa: ${chosen.title}`;
 
       state.lat = chosen.lat;
       state.lon = chosen.lon;
@@ -499,9 +541,9 @@ function showSatelliteRoofPrompt(label, lat, lon) {
   const useBtn = document.getElementById('btn-use-sat-roof');
   if (!promptEl || !locEl || !useBtn) return;
 
-  locEl.textContent = `${label} (${lat.toFixed(5)}, ${lon.toFixed(5)}) — Zoom satélite de alta resolução`;
+  locEl.textContent = `${label} (${lat.toFixed(5)}, ${lon.toFixed(5)}) — Imagem satélite de alta resolução`;
   useBtn.disabled = false;
-  useBtn.textContent = '✅ Sim, usar como foto do telhado';
+  useBtn.textContent = 'Usar imagem de satélite';
   promptEl.style.display = 'flex';
 }
 
@@ -514,7 +556,7 @@ async function captureCurrentLocationAsRoofPhoto() {
   const useBtn = document.getElementById('btn-use-sat-roof');
   if (useBtn) {
     useBtn.disabled = true;
-    useBtn.textContent = '⏳ Capturando satélite (Python)...';
+    useBtn.textContent = 'Capturando imagem (Python)...';
   }
 
   try {
@@ -538,10 +580,10 @@ async function captureCurrentLocationAsRoofPhoto() {
   } catch (err) {
     if (useBtn) {
       useBtn.disabled = false;
-      useBtn.textContent = '⚠️ Tentar novamente';
+      useBtn.textContent = 'Tentar novamente';
     }
     const msg = document.getElementById('geo-search-msg');
-    if (msg) msg.textContent = `⚠️ Erro ao capturar satélite: ${err.message}`;
+    if (msg) msg.textContent = `Erro ao capturar satélite: ${err.message}`;
   }
 }
 
@@ -597,6 +639,7 @@ function bindEvents() {
       lat: state.lat,
       moduleAreaM2: latestCalc ? latestCalc.inputs.moduleSpec.areaM2 : 2.58,
       requiredModules: latestCalc ? latestCalc.sizing.moduleCount : 30,
+      requiredRoofAreaM2: latestCalc ? latestCalc.sizing.roofAreaM2 : 77.4,
     }),
     onResult: (data) => {
       state.roofImageResult = data;
@@ -687,12 +730,6 @@ function bindEvents() {
     updateApp();
   });
 
-  document.getElementById('range-kwh').addEventListener('input', (e) => {
-    state.monthlyKwh = Number(e.target.value);
-    state.activePreset = null;
-    updateApp();
-  });
-
   document.getElementById('input-bill').addEventListener('input', (e) => {
     state.monthlyBill = Math.max(100, Number(e.target.value) || 100);
     state.activePreset = null;
@@ -747,12 +784,14 @@ function bindEvents() {
   });
 
   document.getElementById('input-pr').addEventListener('input', (e) => {
-    state.performanceRatio = Number(e.target.value) / 100;
+    const val = Math.min(88, Math.max(70, Number(e.target.value) || 80));
+    state.performanceRatio = val / 100;
     updateApp();
   });
 
   document.getElementById('input-simult').addEventListener('input', (e) => {
-    state.simultaneousRatio = Number(e.target.value) / 100;
+    const val = Math.min(85, Math.max(20, Number(e.target.value) || 55));
+    state.simultaneousRatio = val / 100;
     updateApp();
   });
 
@@ -764,23 +803,106 @@ function bindEvents() {
     });
   });
 
-  // Navegação por Abas (Navbar + botões internos data-go-tab)
+  // Dropdown "Ferramentas" (clique, teclado, clique fora e Esc)
+  const toolsDropdown = document.getElementById('tools-dropdown');
+  const toolsBtn = document.getElementById('tools-dropdown-btn');
+  const toolsMenu = document.getElementById('tools-dropdown-menu');
+  const toolItems = toolsMenu ? Array.from(toolsMenu.querySelectorAll('[role="menuitem"]')) : [];
+
+  const setToolsDropdownOpen = (isOpen, focusFirst = false) => {
+    if (!toolsDropdown || !toolsBtn || !toolsMenu) return;
+    toolsDropdown.classList.toggle('open', isOpen);
+    toolsBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    toolsMenu.hidden = !isOpen;
+    if (isOpen && focusFirst && toolItems[0]) {
+      toolItems[0].focus();
+    }
+  };
+
+  if (toolsBtn && toolsMenu) {
+    toolsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = toolsMenu.hidden;
+      setToolsDropdownOpen(willOpen, false);
+    });
+
+    toolsBtn.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        setToolsDropdownOpen(true, true);
+      } else if (e.key === 'Escape') {
+        setToolsDropdownOpen(false);
+      }
+    });
+
+    toolsMenu.addEventListener('keydown', (e) => {
+      const currentIdx = toolItems.indexOf(document.activeElement);
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setToolsDropdownOpen(false);
+        toolsBtn.focus();
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        const next = toolItems[(currentIdx + 1) % toolItems.length];
+        next?.focus();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        const prev = toolItems[(currentIdx - 1 + toolItems.length) % toolItems.length];
+        prev?.focus();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        toolItems[0]?.focus();
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        toolItems[toolItems.length - 1]?.focus();
+      } else if (e.key === 'Tab') {
+        setToolsDropdownOpen(false);
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!toolsDropdown.contains(e.target)) {
+        setToolsDropdownOpen(false);
+      }
+    });
+  }
+
+  // Navegação por Abas / Rotas SPA (Navbar, Dropdown e botões internos data-go-tab)
   document.querySelectorAll('[data-tab]').forEach((btn) => {
-    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      setToolsDropdownOpen(false);
+      switchTab(btn.dataset.tab);
+    });
   });
   document.querySelectorAll('[data-go-tab]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.preventDefault();
+      setToolsDropdownOpen(false);
       switchTab(btn.dataset.goTab);
     });
   });
 
-  // Modal Triggers
+  // Navegação do histórico do navegador (Voltar / Avançar)
+  window.addEventListener('popstate', () => {
+    const tabFromUrl = getTabFromPathname(window.location.pathname);
+    switchTab(tabFromUrl, { pushHistory: false });
+  });
+
+  // Modal Triggers + fechamento via Esc
   document.getElementById('top-pdf-btn')?.addEventListener('click', openLeadModal);
   document.getElementById('cta-bottom-pdf')?.addEventListener('click', openLeadModal);
   document.getElementById('modal-close-btn').addEventListener('click', closeLeadModal);
   document.getElementById('lead-modal').addEventListener('click', (e) => {
     if (e.target.id === 'lead-modal') closeLeadModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const modal = document.getElementById('lead-modal');
+      if (modal?.classList.contains('open')) {
+        closeLeadModal();
+      }
+    }
   });
 
   document.getElementById('lead-form').addEventListener('submit', (e) => {
@@ -801,4 +923,5 @@ populateLocations();
 applyAutoOrientationFromLocation(state.lat);
 bindEvents();
 updateApp();
+switchTab(getTabFromPathname(window.location.pathname), { pushHistory: false });
 loadNasaClimatologyForCoords(state.lat, state.lon);
