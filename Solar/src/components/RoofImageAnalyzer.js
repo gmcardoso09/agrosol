@@ -171,38 +171,8 @@ export class RoofImageAnalyzer {
   renderResultHtml() {
     if (!this.lastResult) return '';
     const r = this.lastResult;
-    const ctx = this.getContext();
-    const fits = r.maxModulesFit >= ctx.requiredModules;
-    const deficit = Math.max(0, ctx.requiredModules - r.maxModulesFit);
-    const surplus = Math.max(0, r.maxModulesFit - ctx.requiredModules);
-    const reqAreaM2 = ctx.requiredRoofAreaM2 || Number((ctx.requiredModules * (ctx.moduleAreaM2 || 2.58) * 1.15).toFixed(1));
-
-    const limitAlertHtml = fits
-      ? `
-        <div class="roof-limit-alert is-ok" role="status">
-          <div class="roof-limit-alert-head">
-            <span class="roof-limit-badge">Capacidade Compatível</span>
-            <strong>Telhado comporta os ${ctx.requiredModules} módulos dimensionados</strong>
-          </div>
-          <p>
-            Área útil medida de <strong>${r.usableAreaM2.toFixed(1)} m²</strong> (capacidade para até <strong>${r.maxModulesFit} módulos</strong>, folga de ${surplus} módulos frente à demanda atual de ${reqAreaM2.toFixed(1)} m²).
-          </p>
-        </div>
-      `
-      : `
-        <div class="roof-limit-alert" role="alert">
-          <div class="roof-limit-alert-head">
-            <span class="roof-limit-badge">Alerta • Fator Limitante</span>
-            <strong>Área útil insuficiente para o sistema dimensionado (-${deficit} módulos)</strong>
-          </div>
-          <p>
-            O telhado modelado possui <strong>${r.usableAreaM2.toFixed(1)} m² úteis</strong> (máximo de <strong>${r.maxModulesFit} módulos</strong>), enquanto o consumo atual exige <strong>${ctx.requiredModules} módulos</strong> (${reqAreaM2.toFixed(1)} m²). Considere incluir um telhado anexo, estrutura de solo ou ajustar a potência do projeto.
-          </p>
-        </div>
-      `;
 
     return `
-      ${limitAlertHtml}
       <div class="roof-result-panel">
         <div class="roof-result-grid">
           <div class="roof-stat">
@@ -216,18 +186,14 @@ export class RoofImageAnalyzer {
             <small>-15% recuos de segurança NBR 17193</small>
           </div>
           <div class="roof-stat">
-            <span>Orientação Detectada (SW)</span>
+            <span>Orientação Detectada</span>
             <strong>${r.detectedOrientationLabel}</strong>
             <small>Aplicada automaticamente na geração</small>
           </div>
-          <div class="roof-stat ${fits ? 'stat-ok' : 'stat-warn'}">
-            <span>Capacidade do Telhado</span>
-            <strong>Até ${r.maxModulesFit} módulos</strong>
-            <small>${
-              fits
-                ? `Comporta os ${ctx.requiredModules} módulos dimensionados`
-                : `Fator limitante: faltam ${deficit} módulos`
-            }</small>
+          <div class="roof-stat">
+            <span>Perímetro Estimado</span>
+            <strong>${r.perimeterM ? `${r.perimeterM} m` : '—'}</strong>
+            <small>Verificação de capacidade na Etapa 5</small>
           </div>
         </div>
         <div class="roof-engine-foot">

@@ -113,7 +113,13 @@ export function calculateSolarSystem(params) {
   const safeTariff = Math.max(0.30, Number(tariff) || 0.982);
   const pr = Math.min(0.92, Math.max(0.60, Number(performanceRatio) || 0.80));
   const phaseSpec = GRID_PHASES[phase] || GRID_PHASES.trifasico;
-  const moduleSpec = MODULE_SPECS[modulePowerW] || MODULE_SPECS[585];
+  const safePowerW = Math.min(900, Math.max(250, Math.round(Number(modulePowerW) || 585)));
+  const moduleSpec = MODULE_SPECS[safePowerW] || {
+    powerW: safePowerW,
+    areaM2: Number((safePowerW / 226.7).toFixed(2)),
+    weightKg: Number((safePowerW * 0.0496).toFixed(1)),
+    label: `${safePowerW} Wp (Potência informada)`,
+  };
 
   // 1. Perfil mensal de GHI horizontal (kWh/m²/dia) e Temperatura Ambiente (°C)
   let baseMonthlyGhi;

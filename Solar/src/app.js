@@ -16,10 +16,12 @@ const nasaCache = new Map();
 
 // Estado central da aplicação
 const state = {
-  inputMode: 'kwh',
+  inputMode: 'bill',
   monthlyKwh: 2500,
   monthlyBill: 2455,
   tariff: 0.982,
+  detectedUf: 'SP',
+  tariffAutoLabel: 'Automática — SP',
   locationId: 'sp-campinas',
   lat: -22.9056,
   lon: -47.0608,
@@ -59,30 +61,86 @@ let acTimer = null;
 // Presets para teste rápido (Baixo / Médio / Alto)
 const PRESETS = {
   low: {
-    inputMode: 'kwh',
+    inputMode: 'bill',
     monthlyKwh: 400,
     monthlyBill: 393,
     phase: 'bifasico',
-    modulePowerW: 550,
     simultaneousRatio: 0.40,
   },
   medium: {
-    inputMode: 'kwh',
+    inputMode: 'bill',
     monthlyKwh: 2500,
     monthlyBill: 2455,
     phase: 'trifasico',
-    modulePowerW: 585,
     simultaneousRatio: 0.55,
   },
   high: {
-    inputMode: 'kwh',
+    inputMode: 'bill',
     monthlyKwh: 6800,
     monthlyBill: 6678,
     phase: 'trifasico',
-    modulePowerW: 610,
     simultaneousRatio: 0.65,
   },
 };
+
+let reverseGeoSeq = 0;
+
+function findNearestLocation(lat, lon) {
+  let best = LOCATIONS[0];
+  let bestDist = Infinity;
+  for (const loc of LOCATIONS) {
+    const dLat = loc.lat - lat;
+    const dLon = loc.lon - lon;
+    const d2 = dLat * dLat + dLon * dLon;
+    if (d2 < bestDist) {
+      bestDist = d2;
+      best = loc;
+    }
+  }
+  return best;
+}
+
+/**
+ * Detecta o estado (UF) pela coordenada do mapa e puxa automaticamente a tarifa média estadual.
+ */
+function syncTariffFromCoords(lat, lon) {
+  const nearest = findNearestLocation(lat, lon);
+  if (nearest) {
+    state.locationId = nearest.id;
+    state.detectedUf = nearest.uf;
+    state.tariff = nearest.defaultTariff;
+    state.tariffAutoLabel = `Automática — ${nearest.uf}`;
+    const sel = document.getElementById('select-location');
+    if (sel) sel.value = nearest.id;
+  }
+
+  const reqId = ++reverseGeoSeq;
+  fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=5`, {
+    headers: { Accept: 'application/json' },
+  })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => {
+      if (reqId !== reverseGeoSeq || !data || !data.address) return;
+      const iso = data.address['ISO3166-2-lvl4'] || '';
+      const ufMatch = iso.match(/^BR-([A-Z]{2})$/i);
+      if (!ufMatch) return;
+      const uf = ufMatch[1].toUpperCase();
+      const stateLoc = LOCATIONS.find((l) => l.uf === uf && !l.priority) || LOCATIONS.find((l) => l.uf === uf);
+      if (!stateLoc) return;
+      if (state.detectedUf !== uf || state.tariff !== stateLoc.defaultTariff) {
+        state.detectedUf = uf;
+        state.locationId = stateLoc.id;
+        state.tariff = stateLoc.defaultTariff;
+        state.tariffAutoLabel = `Automática — ${uf}`;
+        const sel = document.getElementById('select-location');
+        if (sel) sel.value = stateLoc.id;
+        updateApp();
+      }
+    })
+    .catch(() => {
+      // Mantém a tarifa do polo/estado mais próximo já aplicada acima
+    });
+}
 
 function fmtMoney(val) {
   return val.toLocaleString('pt-BR', {
@@ -412,9 +470,23 @@ function syncFormLabels() {
   document.getElementById('label-pr').textContent = `${Math.round(state.performanceRatio * 100)}%`;
   document.getElementById('label-simult').textContent = `${Math.round(state.simultaneousRatio * 100)}%`;
 
-  document.getElementById('input-kwh').value = state.monthlyKwh;
-  document.getElementById('input-bill').value = state.monthlyBill;
-  document.getElementById('input-tariff').value = state.tariff;
+  const tariffBadge = document.getElementById('label-tariff-state');
+  if (tariffBadge) tariffBadge.textContent = state.tariffAutoLabel;
+
+  const modLabel = document.getElementById('label-module-power');
+  if (modLabel) modLabel.textContent = `${state.modulePowerW} Wp`;
+
+  const modInput = document.getElementById('input-module-power');
+  if (modInput && document.activeElement !== modInput) {
+    modInput.value = state.modulePowerW;
+  }
+
+  const kwhInput = document.getElementById('input-kwh');
+  if (kwhInput && document.activeElement !== kwhInput) kwhInput.value = state.monthlyKwh;
+  const billInput = document.getElementById('input-bill');
+  if (billInput && document.activeElement !== billInput) billInput.value = state.monthlyBill;
+  const tariffInput = document.getElementById('input-tariff');
+  if (tariffInput && document.activeElement !== tariffInput) tariffInput.value = state.tariff;
   document.getElementById('input-hsp').value = Number(state.hspOverride.toFixed(2));
   document.getElementById('input-pr').value = Math.round(state.performanceRatio * 100);
   document.getElementById('input-simult').value = Math.round(state.simultaneousRatio * 100);
@@ -607,12 +679,42 @@ function buildRoofStatsHtml(r, calc) {
   `;
 }
 
+function buildRoofGeometryOnlyHtml(r) {
+  if (!r) return '';
+  return `
+    <div class="roof-result-panel">
+      <div class="roof-result-grid">
+        <div class="roof-stat">
+          <span>Área Total do Telhado</span>
+          <strong>${r.totalRoofAreaM2.toFixed(1)} m²</strong>
+          <small>~${r.dimensionsM.width}m × ${r.dimensionsM.length}m</small>
+        </div>
+        <div class="roof-stat">
+          <span>Área Útil p/ Placas</span>
+          <strong>${r.usableAreaM2.toFixed(1)} m²</strong>
+          <small>-15% recuos de segurança NBR 17193</small>
+        </div>
+        <div class="roof-stat">
+          <span>Orientação</span>
+          <strong>${r.detectedOrientationLabel}</strong>
+          <small>Aplicada automaticamente no cálculo</small>
+        </div>
+        <div class="roof-stat">
+          <span>Perímetro Medido</span>
+          <strong>${r.perimeterM ? `${r.perimeterM} m` : '—'}</strong>
+          <small>Compatibilidade exibida na Etapa 5</small>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function renderWizardPanels(calc) {
-  // Etapa 2: medição em tempo real no mapa satélite
+  // Etapa 2: medição geométrica em tempo real no mapa satélite (sem alerta prematuro antes da Etapa 4)
   const satBox = document.getElementById('sat-roof-result-box');
   if (satBox) {
     if (state.wizardStep === 2 && state.satRoofMetrics) {
-      satBox.innerHTML = buildRoofLimitAlertHtml(state.satRoofMetrics, calc) + buildRoofStatsHtml(state.satRoofMetrics, calc);
+      satBox.innerHTML = buildRoofGeometryOnlyHtml(state.satRoofMetrics);
     } else {
       satBox.innerHTML = '';
     }
@@ -672,15 +774,11 @@ function renderWizardPanels(calc) {
     }
   }
 
-  // Resumo da medição ativa na Etapa 3
+  // Resumo geométrico da medição ativa na Etapa 3 (verificação de capacidade só na Etapa 5)
   const sourceSummary = document.getElementById('roof-source-summary');
   if (sourceSummary) {
     const active = getActiveRoofMetrics();
-    if (active) {
-      sourceSummary.innerHTML = buildRoofLimitAlertHtml(active, calc) + buildRoofStatsHtml(active, calc);
-    } else {
-      sourceSummary.innerHTML = '';
-    }
+    sourceSummary.innerHTML = active ? buildRoofGeometryOnlyHtml(active) : '';
   }
 
   // Etapa 5: Alerta de fator limitante no topo dos resultados
@@ -831,6 +929,7 @@ function renderAddressDropdown(items) {
       state.lon = chosen.lon;
       state.locationLabel = chosen.fullLabel || chosen.title;
       applyAutoOrientationFromLocation(chosen.lat);
+      syncTariffFromCoords(chosen.lat, chosen.lon);
       mapPicker.moveTo(chosen.lat, chosen.lon, true, 18);
       loadNasaClimatologyForCoords(chosen.lat, chosen.lon);
       updateApp();
@@ -874,6 +973,7 @@ function bindEvents() {
       state.lon = lon;
       state.locationLabel = label;
       applyAutoOrientationFromLocation(lat);
+      syncTariffFromCoords(lat, lon);
       loadNasaClimatologyForCoords(lat, lon);
       updateApp();
     },
@@ -1095,6 +1195,8 @@ function bindEvents() {
       state.locationLabel = loc.label;
       state.hspOverride = loc.hsp;
       state.tariff = loc.defaultTariff;
+      state.detectedUf = loc.uf;
+      state.tariffAutoLabel = `Automática — ${loc.uf}`;
       applyAutoOrientationFromLocation(loc.lat);
       mapPicker.moveTo(loc.lat, loc.lon, true, 12);
       loadNasaClimatologyForCoords(loc.lat, loc.lon);
@@ -1104,6 +1206,7 @@ function bindEvents() {
 
   document.getElementById('input-tariff').addEventListener('input', (e) => {
     state.tariff = Math.max(0.30, Number(e.target.value) || 0.982);
+    state.tariffAutoLabel = 'Editada manualmente';
     updateApp();
   });
 
@@ -1120,12 +1223,13 @@ function bindEvents() {
     });
   });
 
-  document.querySelectorAll('[data-module]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.modulePowerW = Number(btn.dataset.module);
+  document.getElementById('input-module-power')?.addEventListener('input', (e) => {
+    const val = Number(e.target.value);
+    if (Number.isFinite(val) && val >= 250 && val <= 900) {
+      state.modulePowerW = Math.round(val);
       state.activePreset = null;
       updateApp();
-    });
+    }
   });
 
   document.getElementById('toggle-cleaning').addEventListener('change', (e) => {
