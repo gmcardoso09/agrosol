@@ -2875,3 +2875,62 @@ summary:focus-visible,
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ==================== MULTI-TELHADOS, GRUPO A & COMPARTILHAMENTO ==================== */
+.multi-roof-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.roof-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.roof-pill {
+  padding: 6px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-page);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.roof-pill.active {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+}
+
+.roof-multi-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.roof-vertex-pin.is-secondary span {
+  background-color: #4B5852;
+}
+
+.group-a-box {
+  padding: 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-page);
+  margin-bottom: 14px;
+}
+
+.share-feedback {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--primary);
+  align-self: center;
+}

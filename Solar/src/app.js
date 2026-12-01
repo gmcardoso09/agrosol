@@ -11,8 +11,29 @@ import { renderHouseSimulator } from './components/HouseSimulator.js';
 import { renderGenerationChart, renderPaybackChart } from './components/Charts.js';
 import { downloadSimulationPdf } from './utils/pdfGenerator.js';
 
-// Cache em memória das consultas NASA POWER
+// Cache persistente em localStorage + memória das consultas NASA POWER
+const NASA_CACHE_KEY = 'agrosol_nasa_cache_v1';
+const DRAFT_STORAGE_KEY = 'agrosol_sim_draft_v1';
 const nasaCache = new Map();
+
+try {
+  const rawCache = localStorage.getItem(NASA_CACHE_KEY);
+  if (rawCache) {
+    const parsed = JSON.parse(rawCache);
+    Object.entries(parsed).forEach(([k, v]) => nasaCache.set(k, v));
+  }
+} catch {
+  // Ignora falha de leitura do localStorage
+}
+
+function persistNasaCache() {
+  try {
+    const entries = Array.from(nasaCache.entries()).slice(-25);
+    localStorage.setItem(NASA_CACHE_KEY, JSON.stringify(Object.fromEntries(entries)));
+  } catch {
+    // Ignora quota cheia
+  }
+}
 
 // Estado central da aplicação
 const state = {
@@ -39,6 +60,16 @@ const state = {
   performanceRatio: 0.80,
   includeSelfCleaning: true,
   simultaneousRatio: 0.55,
+  // Grupo A, custos, sombreamento e cabeamento
+  tariffGroup: 'B',
+  peakTariff: 1.65,
+  offPeakTariff: 0.62,
+  peakSharePct: 20,
+  contractedDemandKw: 45,
+  demandTariffKw: 32,
+  customCostPerWp: null,
+  shadingLossPct: 0,
+  cableDistanceM: 0,
   // UI
   activeTab: 'home',       // 'home' | 'simulator' | 'reports' | 'engineering' | 'norms'
   wizardStep: 1,           // 1: Local | 2: Telhado | 3: Fonte | 4: Parâmetros | 5: Resultados
@@ -206,6 +237,7 @@ async function loadNasaClimatologyForCoords(lat, lon) {
     const data = await fetchNasaPowerClimatology(lat, lon);
     if (reqId !== nasaFetchSeq) return;
     nasaCache.set(cacheKey, data);
+    persistNasaCache();
     state.nasaData = data;
     state.hspOverride = data.annualGhi;
     state.nasaStatus = 'live';
@@ -507,6 +539,33 @@ function syncFormLabels() {
   document.getElementById('input-simult').value = Math.round(state.simultaneousRatio * 100);
   document.getElementById('toggle-cleaning').checked = state.includeSelfCleaning;
 
+  // Grupo B vs Grupo A
+  const isGroupA = state.tariffGroup === 'A';
+  const btnB = document.getElementById('group-tariff-b');
+  const btnA = document.getElementById('group-tariff-a');
+  const wrapB = document.getElementById('group-b-tariff-wrap');
+  const wrapA = document.getElementById('group-a-tariff-wrap');
+  if (btnB) btnB.classList.toggle('active', !isGroupA);
+  if (btnA) btnA.classList.toggle('active', isGroupA);
+  if (wrapB) wrapB.style.display = isGroupA ? 'none' : 'block';
+  if (wrapA) wrapA.style.display = isGroupA ? 'block' : 'none';
+
+  const setNumIfIdle = (id, val) => {
+    const el = document.getElementById(id);
+    if (el && document.activeElement !== el) el.value = val;
+  };
+  setNumIfIdle('input-peak-tariff', state.peakTariff);
+  setNumIfIdle('input-offpeak-tariff', state.offPeakTariff);
+  setNumIfIdle('input-peak-share', state.peakSharePct);
+  setNumIfIdle('input-demand-kw', state.contractedDemandKw);
+  setNumIfIdle('input-demand-tariff', state.demandTariffKw);
+  setNumIfIdle('input-shading', state.shadingLossPct);
+  setNumIfIdle('input-cable-dist', state.cableDistanceM);
+  setNumIfIdle('input-custom-wp', state.customCostPerWp ? state.customCostPerWp : '');
+
+  const lblShading = document.getElementById('label-shading');
+  if (lblShading) lblShading.textContent = `${state.shadingLossPct}%`;
+
   document.getElementById('group-kwh').style.display = state.inputMode === 'kwh' ? 'block' : 'none';
   document.getElementById('group-bill').style.display = state.inputMode === 'bill' ? 'block' : 'none';
   document.getElementById('mode-kwh').classList.toggle('active', state.inputMode === 'kwh');
@@ -530,11 +589,112 @@ function syncFormLabels() {
   });
 }
 
+let updateDebounceTimer = null;
+function scheduleUpdateApp(delayMs = 150) {
+  clearTimeout(updateDebounceTimer);
+  updateDebounceTimer = setTimeout(() => {
+    updateApp();
+  }, delayMs);
+}
+
+function saveSimulationDraft() {
+  try {
+    const draft = {
+      inputMode: state.inputMode,
+      monthlyKwh: state.monthlyKwh,
+      monthlyBill: state.monthlyBill,
+      tariff: state.tariff,
+      detectedUf: state.detectedUf,
+      tariffAutoLabel: state.tariffAutoLabel,
+      locationId: state.locationId,
+      lat: state.lat,
+      lon: state.lon,
+      locationLabel: state.locationLabel,
+      phase: state.phase,
+      modulePowerW: state.modulePowerW,
+      performanceRatio: state.performanceRatio,
+      includeSelfCleaning: state.includeSelfCleaning,
+      simultaneousRatio: state.simultaneousRatio,
+      tariffGroup: state.tariffGroup,
+      peakTariff: state.peakTariff,
+      offPeakTariff: state.offPeakTariff,
+      peakSharePct: state.peakSharePct,
+      contractedDemandKw: state.contractedDemandKw,
+      demandTariffKw: state.demandTariffKw,
+      customCostPerWp: state.customCostPerWp,
+      shadingLossPct: state.shadingLossPct,
+      cableDistanceM: state.cableDistanceM,
+      roofSource: state.roofSource,
+      manualRoofMetrics: state.manualRoofMetrics,
+      mapDrawing: mapPicker ? mapPicker.exportState() : null,
+    };
+    localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
+  } catch {
+    // Ignora falha de escrita no localStorage
+  }
+}
+
+function restoreSimulationDraft() {
+  try {
+    const urlParams = new URLSearchParams(window.location.search);
+    const shared = urlParams.get('sim');
+    const raw = shared
+      ? decodeURIComponent(escape(atob(shared)))
+      : localStorage.getItem(DRAFT_STORAGE_KEY);
+    if (!raw) return false;
+    const draft = JSON.parse(raw);
+    if (!draft || typeof draft !== 'object') return false;
+
+    const scalarKeys = [
+      'inputMode', 'monthlyKwh', 'monthlyBill', 'tariff', 'detectedUf',
+      'tariffAutoLabel', 'locationId', 'lat', 'lon', 'locationLabel',
+      'phase', 'modulePowerW', 'performanceRatio', 'includeSelfCleaning',
+      'simultaneousRatio', 'tariffGroup', 'peakTariff', 'offPeakTariff',
+      'peakSharePct', 'contractedDemandKw', 'demandTariffKw', 'customCostPerWp',
+      'shadingLossPct', 'cableDistanceM', 'roofSource', 'manualRoofMetrics',
+    ];
+    scalarKeys.forEach((k) => {
+      if (draft[k] !== undefined) state[k] = draft[k];
+    });
+    if (draft.mapDrawing && mapPicker) {
+      mapPicker.moveTo(state.lat, state.lon, true, 18);
+      mapPicker.importState(draft.mapDrawing);
+    }
+    syncActiveRoofFromSource();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function buildShareableSimUrl() {
+  const payload = {
+    inputMode: state.inputMode,
+    monthlyKwh: state.monthlyKwh,
+    monthlyBill: state.monthlyBill,
+    tariff: state.tariff,
+    lat: state.lat,
+    lon: state.lon,
+    locationLabel: state.locationLabel,
+    phase: state.phase,
+    modulePowerW: state.modulePowerW,
+    tariffGroup: state.tariffGroup,
+    customCostPerWp: state.customCostPerWp,
+    shadingLossPct: state.shadingLossPct,
+    cableDistanceM: state.cableDistanceM,
+    mapDrawing: mapPicker ? mapPicker.exportState() : null,
+  };
+  const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+  const base = `${window.location.origin}${window.location.pathname}`;
+  const hash = USE_HASH_ROUTING ? '#/simulador' : '';
+  return `${base}?sim=${encodeURIComponent(encoded)}${hash}`;
+}
+
 function updateApp() {
   latestCalc = calculateSolarSystem(state);
 
   if (state.inputMode === 'kwh') {
-    state.monthlyBill = Math.round(state.monthlyKwh * state.tariff);
+    state.monthlyBill = Math.round(state.monthlyKwh * latestCalc.inputs.tariff);
   } else {
     state.monthlyKwh = latestCalc.inputs.effectiveMonthlyKwh;
   }
@@ -598,6 +758,7 @@ function updateApp() {
     roofAnalyzer.refreshComparison();
   }
   renderWizardPanels(latestCalc);
+  saveSimulationDraft();
 }
 
 const SOURCE_LABELS = {
@@ -629,7 +790,9 @@ function buildRoofLimitAlertHtml(r, calc) {
   if (!r || !calc) return '';
   const requiredModules = calc.sizing.moduleCount;
   const requiredAreaM2 = calc.sizing.roofAreaM2;
-  const maxModulesFit = Math.max(0, Math.floor(r.usableAreaM2 / Math.max(1, calc.inputs.moduleSpec.areaM2)));
+  const areaFit = Math.max(0, Math.floor(r.usableAreaM2 / Math.max(1, calc.inputs.moduleSpec.areaM2)));
+  const maxModulesFit =
+    r.packedModulesCount > 0 ? Math.min(areaFit, r.packedModulesCount) : areaFit;
   const fits = maxModulesFit >= requiredModules;
   const deficit = Math.max(0, requiredModules - maxModulesFit);
   const surplus = Math.max(0, maxModulesFit - requiredModules);
@@ -696,13 +859,15 @@ function buildRoofStatsHtml(r, calc) {
 
 function buildRoofGeometryOnlyHtml(r) {
   if (!r) return '';
+  const roofTag = r.roofCount && r.roofCount > 1 ? ` (${r.roofCount} telhados)` : '';
+  const cableNote = r.totalCableDistanceM > 0 ? ` • Cabo medido: ${r.totalCableDistanceM} m` : '';
   return `
     <div class="roof-result-panel">
       <div class="roof-result-grid">
         <div class="roof-stat">
-          <span>Área Total do Telhado</span>
+          <span>Área Total${roofTag}</span>
           <strong>${r.totalRoofAreaM2.toFixed(1)} m²</strong>
-          <small>~${r.dimensionsM.width}m × ${r.dimensionsM.length}m</small>
+          <small>~${r.dimensionsM.width}m × ${r.dimensionsM.length}m${cableNote}</small>
         </div>
         <div class="roof-stat">
           <span>Área Útil p/ Placas</span>
@@ -710,13 +875,13 @@ function buildRoofGeometryOnlyHtml(r) {
           <small>-15% recuos de segurança NBR 17193</small>
         </div>
         <div class="roof-stat">
-          <span>Orientação</span>
-          <strong>${r.detectedOrientationLabel}</strong>
-          <small>Aplicada automaticamente no cálculo</small>
+          <span>Encaixe Real no Polígono</span>
+          <strong>${r.packedModulesCount || r.maxModulesFit} placas</strong>
+          <small>Grade geométrica alinhada ao telhado</small>
         </div>
         <div class="roof-stat">
-          <span>Perímetro Medido</span>
-          <strong>${r.perimeterM ? `${r.perimeterM} m` : '—'}</strong>
+          <span>Orientação</span>
+          <strong>${r.detectedOrientationLabel}</strong>
           <small>Compatibilidade exibida na Etapa 5</small>
         </div>
       </div>
@@ -879,7 +1044,7 @@ function goToWizardStep(step) {
   document.getElementById('simulador')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-function updateMapToolUI({ toolMode, canUndo, vertexCount, lineCount, hasPendingLine }) {
+function updateMapToolUI({ toolMode, canUndo, vertexCount, lineCount, hasPendingLine, totalCableDistanceM = 0, roofs = [], activeRoofIndex = 0 }) {
   document.querySelectorAll('[data-map-tool]').forEach((btn) => {
     btn.classList.toggle('btn-tool-active', btn.dataset.mapTool === toolMode);
   });
@@ -887,6 +1052,26 @@ function updateMapToolUI({ toolMode, canUndo, vertexCount, lineCount, hasPending
   const undoBtn = document.getElementById('btn-map-undo');
   if (undoBtn) undoBtn.disabled = !canUndo;
 
+  // Renderiza os botões de seleção de múltiplos telhados (Telhado 1, Telhado 2...)
+  const pillsEl = document.getElementById('roof-pills');
+  if (pillsEl) {
+    pillsEl.innerHTML = roofs
+      .map(
+        (r) => `
+          <button type="button" class="roof-pill ${r.isActive ? 'active' : ''}" data-select-roof="${r.index}">
+            ${r.name} (${r.pointCount} pts)
+          </button>
+        `
+      )
+      .join('');
+    pillsEl.querySelectorAll('[data-select-roof]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        mapPicker?.selectRoof(Number(btn.dataset.selectRoof));
+      });
+    });
+  }
+
+  const activeName = roofs[activeRoofIndex]?.name || 'Telhado 1';
   const hint = document.getElementById('map-tool-hint');
   if (!hint) return;
 
@@ -895,12 +1080,12 @@ function updateMapToolUI({ toolMode, canUndo, vertexCount, lineCount, hasPending
   } else if (toolMode === 'roof') {
     hint.textContent =
       vertexCount < 3
-        ? `Clique nos cantos do telhado sobre o satélite (${vertexCount} ponto(s) marcado(s), mínimo 3). Use Voltar ou Ctrl+Z para desfazer.`
-        : `Contorno com ${vertexCount} pontos marcado. Ajuste os pontos, adicione linhas auxiliares ou avance para a Etapa 3.`;
+        ? `Desenhando ${activeName}: clique nos cantos sobre o satélite (${vertexCount} ponto(s), mínimo 3). Use Voltar ou Ctrl+Z para desfazer.`
+        : `${activeName} modelado (${vertexCount} pts). Adicione outro telhado, meça cabeamento com linhas ou avance para a Etapa 3.`;
   } else if (toolMode === 'line') {
     hint.textContent = hasPendingLine
-      ? 'Clique no ponto final da linha no mapa (ou pressione Ctrl+Z para voltar).'
-      : `Modo Adicionar Linhas: clique no ponto inicial e final para medir distâncias (${lineCount} linha(s) desenhada(s)).`;
+      ? 'Clique no ponto final da linha de cabeamento no mapa (ou pressione Ctrl+Z para voltar).'
+      : `Modo Linhas (Cabeamento): clique no ponto inicial e final (${lineCount} linha(s) • total medido: ${totalCableDistanceM} m).`;
   } else {
     hint.textContent = 'Clique sobre a propriedade no mapa para posicionar o marcador.';
   }
@@ -1031,8 +1216,11 @@ function bindEvents() {
       loadNasaClimatologyForCoords(lat, lon);
       updateApp();
     },
-    onRoofChange: (metrics) => {
+    onRoofChange: (metrics, extra) => {
       state.satRoofMetrics = metrics;
+      if (extra && typeof extra.totalCableDistanceM === 'number' && extra.lineCount > 0) {
+        state.cableDistanceM = Math.round(extra.totalCableDistanceM);
+      }
       if (metrics) {
         state.roofSource = 'satellite';
       }
@@ -1042,6 +1230,14 @@ function bindEvents() {
     onToolStateChange: (toolState) => {
       updateMapToolUI(toolState);
     },
+  });
+
+  // Botões de múltiplos telhados (Etapa 2)
+  document.getElementById('btn-add-roof')?.addEventListener('click', () => {
+    mapPicker?.addNewRoof();
+  });
+  document.getElementById('btn-remove-roof')?.addEventListener('click', () => {
+    if (mapPicker) mapPicker.removeRoof(mapPicker.activeRoofIndex);
   });
 
   // Navegação do assistente (5 etapas)
@@ -1062,11 +1258,23 @@ function bindEvents() {
     state.droneRoofMetrics = null;
     state.manualRoofMetrics = null;
     state.roofSource = 'satellite';
+    state.cableDistanceM = 0;
+    localStorage.removeItem(DRAFT_STORAGE_KEY);
     syncActiveRoofFromSource();
     updateApp();
     goToWizardStep(1);
   });
   document.getElementById('wizard-pdf-btn')?.addEventListener('click', openLeadModal);
+  document.getElementById('wizard-share-btn')?.addEventListener('click', async () => {
+    const shareUrl = buildShareableSimUrl();
+    const msgEl = document.getElementById('wizard-share-msg');
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      if (msgEl) msgEl.textContent = 'Link copiado para a área de transferência.';
+    } catch {
+      if (msgEl) msgEl.textContent = shareUrl;
+    }
+  });
 
   // Etapa 3: alternar fonte das medidas (Satélite / Drone / Manual)
   document.querySelectorAll('input[name="roof-source"]').forEach((inp) => {
@@ -1231,14 +1439,48 @@ function bindEvents() {
   document.getElementById('input-kwh').addEventListener('input', (e) => {
     state.monthlyKwh = Math.max(80, Number(e.target.value) || 100);
     state.activePreset = null;
-    updateApp();
+    scheduleUpdateApp();
   });
 
   document.getElementById('input-bill').addEventListener('input', (e) => {
     state.monthlyBill = Math.max(100, Number(e.target.value) || 100);
     state.activePreset = null;
+    scheduleUpdateApp();
+  });
+
+  document.getElementById('group-tariff-b')?.addEventListener('click', () => {
+    state.tariffGroup = 'B';
     updateApp();
   });
+  document.getElementById('group-tariff-a')?.addEventListener('click', () => {
+    state.tariffGroup = 'A';
+    updateApp();
+  });
+
+  const bindNumInput = (id, key, min, max, fallback, transform = (v) => v) => {
+    document.getElementById(id)?.addEventListener('input', (e) => {
+      const raw = e.target.value.trim();
+      if (raw === '' && fallback === null) {
+        state[key] = null;
+        scheduleUpdateApp();
+        return;
+      }
+      const num = Number(raw);
+      if (Number.isFinite(num)) {
+        state[key] = transform(Math.min(max, Math.max(min, num)));
+        scheduleUpdateApp();
+      }
+    });
+  };
+
+  bindNumInput('input-peak-tariff', 'peakTariff', 0.4, 4.0, 1.65);
+  bindNumInput('input-offpeak-tariff', 'offPeakTariff', 0.25, 2.5, 0.62);
+  bindNumInput('input-peak-share', 'peakSharePct', 5, 60, 20, Math.round);
+  bindNumInput('input-demand-kw', 'contractedDemandKw', 0, 500, 45);
+  bindNumInput('input-demand-tariff', 'demandTariffKw', 0, 150, 32);
+  bindNumInput('input-shading', 'shadingLossPct', 0, 35, 0, Math.round);
+  bindNumInput('input-cable-dist', 'cableDistanceM', 0, 500, 0, Math.round);
+  bindNumInput('input-custom-wp', 'customCostPerWp', 0.5, 15, null);
 
   document.getElementById('select-location').addEventListener('change', (e) => {
     state.locationId = e.target.value;
@@ -1282,7 +1524,8 @@ function bindEvents() {
     if (Number.isFinite(val) && val >= 250 && val <= 900) {
       state.modulePowerW = Math.round(val);
       state.activePreset = null;
-      updateApp();
+      mapPicker?.recalculateRoofMetrics();
+      scheduleUpdateApp();
     }
   });
 
@@ -1433,6 +1676,14 @@ function bindEvents() {
 populateLocations();
 applyAutoOrientationFromLocation(state.lat);
 bindEvents();
+const restoredFromStorageOrUrl = restoreSimulationDraft();
 updateApp();
-switchTab(getTabFromCurrentUrl(), { pushHistory: false });
-loadNasaClimatologyForCoords(state.lat, state.lon);
+const initialTab = new URLSearchParams(window.location.search).has('sim')
+  ? 'simulator'
+  : getTabFromCurrentUrl();
+switchTab(initialTab, { pushHistory: false });
+if (!restoredFromStorageOrUrl) {
+  loadNasaClimatologyForCoords(state.lat, state.lon);
+} else {
+  loadNasaClimatologyForCoords(state.lat, state.lon);
+}

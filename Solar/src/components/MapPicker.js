@@ -1,11 +1,10 @@
 /**
- * Seletor Geográfico + Modelagem Direta de Telhado no Mapa Satélite (Leaflet + Google Maps)
- * Fluxo único que funciona 100% no navegador (localhost e GitHub Pages):
- * - Modo 'pin': clicar ou arrastar o marcador define a coordenada e consulta NASA POWER
- * - Modo 'roof': clicar nos cantos do telhado desenha o polígono geodésico diretamente no satélite
- *   e calcula área total (m²), área útil (-15% NBR), dimensões, orientação e capacidade de módulos
- * - Modo 'line': clicar em 2 pontos traça linhas auxiliares com distância real em metros
+ * Seletor Geográfico + Modelagem Multi-Telhado + Grade Real de Módulos no Mapa Satélite
+ * - Múltiplos telhados no mesmo projeto (Telhado 1, Telhado 2, ...)
+ * - Encaixe geométrico real dos retângulos dos módulos dentro de cada polígono
+ * - Linhas auxiliares para medição de distância de cabeamento (m)
  * - Histórico completo de desfazer (Voltar / Ctrl+Z)
+ * - Exportação/importação de estado para salvamento em localStorage
  */
 
 import { parseGoogleMapsInput } from '../engine/solarGeometry.js';
@@ -30,6 +29,112 @@ function projectToLocalMeters(pts, refLat, refLon) {
     x: (p.lon - refLon) * DEG_TO_RAD * EARTH_RADIUS_M * cosLat,
     y: (p.lat - refLat) * DEG_TO_RAD * EARTH_RADIUS_M,
   }));
+}
+
+function localMetersToLatLng(x, y, refLat, refLon) {
+  const cosLat = Math.cos(refLat * DEG_TO_RAD);
+  return [
+    refLat + y / (DEG_TO_RAD * EARTH_RADIUS_M),
+    refLon + x / (DEG_TO_RAD * EARTH_RADIUS_M * cosLat),
+  ];
+}
+
+function pointInPolygon(px, py, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i].x;
+    const yi = poly[i].y;
+    const xj = poly[j].x;
+    const yj = poly[j].y;
+    const intersect =
+      yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-12) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function pointToSegmentDist(px, py, ax, ay, bx, by) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq < 1e-9) return Math.hypot(px - ax, py - ay);
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+/**
+ * Encaixa retângulos reais dos módulos dentro do polígono do telhado,
+ * respeitando recuo mínimo de borda (0,35 m) e alinhado à maior aresta.
+ */
+function packModulesInPolygon(localPts, edgeAngle, refLat, refLon, moduleAreaM2 = 2.58) {
+  if (!localPts || localPts.length < 3) return [];
+
+  const scale = Math.sqrt(Math.max(1, moduleAreaM2) / 2.58);
+  const modW = 1.134 * scale;
+  const modH = 2.278 * scale;
+  const gap = 0.04;
+  const setback = 0.35;
+
+  const cosA = Math.cos(-edgeAngle);
+  const sinA = Math.sin(-edgeAngle);
+  const rotPoly = localPts.map((p) => ({
+    x: p.x * cosA - p.y * sinA,
+    y: p.x * sinA + p.y * cosA,
+  }));
+
+  const minX = Math.min(...rotPoly.map((p) => p.x));
+  const maxX = Math.max(...rotPoly.map((p) => p.x));
+  const minY = Math.min(...rotPoly.map((p) => p.y));
+  const maxY = Math.max(...rotPoly.map((p) => p.y));
+
+  const tryGrid = (w, h) => {
+    const rects = [];
+    for (let x = minX + setback; x + w <= maxX - setback; x += w + gap) {
+      for (let y = minY + setback; y + h <= maxY - setback; y += h + gap) {
+        const corners = [
+          { x, y },
+          { x: x + w, y },
+          { x: x + w, y: y + h },
+          { x, y: y + h },
+        ];
+        let valid = true;
+        for (const c of corners) {
+          if (!pointInPolygon(c.x, c.y, rotPoly)) {
+            valid = false;
+            break;
+          }
+          // Garante folga mínima da borda do telhado
+          for (let i = 0; i < rotPoly.length; i++) {
+            const a = rotPoly[i];
+            const b = rotPoly[(i + 1) % rotPoly.length];
+            if (pointToSegmentDist(c.x, c.y, a.x, a.y, b.x, b.y) < setback * 0.7) {
+              valid = false;
+              break;
+            }
+          }
+          if (!valid) break;
+        }
+        if (valid) rects.push(corners);
+        if (rects.length >= 450) return rects; // Limite visual seguro
+      }
+    }
+    return rects;
+  };
+
+  const portrait = tryGrid(modW, modH);
+  const landscape = tryGrid(modH, modW);
+  const chosen = portrait.length >= landscape.length ? portrait : landscape;
+
+  // Rotaciona de volta para metros globais e converte para [lat, lon]
+  const cosB = Math.cos(edgeAngle);
+  const sinB = Math.sin(edgeAngle);
+  return chosen.map((corners) =>
+    corners.map((c) => {
+      const lx = c.x * cosB - c.y * sinB;
+      const ly = c.x * sinB + c.y * cosB;
+      return localMetersToLatLng(lx, ly, refLat, refLon);
+    })
+  );
 }
 
 function computeRoofMetricsFromLatLngs(pts, moduleAreaM2 = 2.58) {
@@ -61,7 +166,6 @@ function computeRoofMetricsFromLatLngs(pts, moduleAreaM2 = 2.58) {
   const totalRoofAreaM2 = Number((Math.abs(area2) * 0.5).toFixed(1));
   const usableAreaM2 = Number((totalRoofAreaM2 * 0.85).toFixed(1));
 
-  // Dimensões aproximadas pelo retângulo envolvente rotacionado ao longo da maior aresta
   const edgeAngle = Math.atan2(bdy, bdx);
   const cosA = Math.cos(-edgeAngle);
   const sinA = Math.sin(-edgeAngle);
@@ -70,8 +174,8 @@ function computeRoofMetricsFromLatLngs(pts, moduleAreaM2 = 2.58) {
   const dimA = Number((Math.max(...rotXs) - Math.min(...rotXs)).toFixed(1));
   const dimB = Number((Math.max(...rotYs) - Math.min(...rotYs)).toFixed(1));
 
-  // Orientação (azimute perpendicular à maior aresta / cumeeira)
-  // Em coordenadas locais (x = Leste, y = Norte), azimute = atan2(nx, ny)
+  const packedPanelLatLngs = packModulesInPolygon(local, edgeAngle, refLat, refLon, moduleAreaM2);
+
   const normals = [
     [-bdy, bdx],
     [bdy, -bdx],
@@ -99,6 +203,13 @@ function computeRoofMetricsFromLatLngs(pts, moduleAreaM2 = 2.58) {
   ];
   const dirLabel = dirs.reduce((best, d) => (Math.abs(d[0] - az) < Math.abs(best[0] - az) ? d : best))[1];
 
+  const areaBasedFit = Math.max(0, Math.floor(usableAreaM2 / Math.max(1, moduleAreaM2)));
+  // Se a grade real encaixou placas, usa o valor geométrico real (nunca maior que o limite por área)
+  const maxModulesFit =
+    packedPanelLatLngs.length > 0
+      ? Math.min(areaBasedFit, packedPanelLatLngs.length)
+      : areaBasedFit;
+
   return {
     ok: true,
     totalRoofAreaM2,
@@ -108,7 +219,9 @@ function computeRoofMetricsFromLatLngs(pts, moduleAreaM2 = 2.58) {
     detectedAzimuthDeg: az,
     detectedOrientationLabel: `${az}° — ${dirLabel}`,
     recommendedTiltDeg: Math.max(10, Math.min(35, Math.round(Math.abs(refLat)))),
-    maxModulesFit: Math.max(0, Math.floor(usableAreaM2 / Math.max(1, moduleAreaM2))),
+    maxModulesFit,
+    packedModulesCount: packedPanelLatLngs.length,
+    packedPanelLatLngs,
     vertexCount: pts.length,
     centerLat: Number(refLat.toFixed(6)),
     centerLon: Number(refLon.toFixed(6)),
@@ -138,15 +251,20 @@ export class MapPicker {
     this.tileLayer = null;
     this.currentLayerType = 'hybrid';
 
-    // Modelagem integrada no mapa satélite
+    // Suporte a múltiplos telhados no mesmo projeto
     this.toolMode = 'pin'; // 'pin' | 'roof' | 'line'
-    this.roofPoints = [];  // [{lat, lon}]
-    this.auxLines = [];    // [{p1: {lat, lon}, p2: {lat, lon}}]
+    this.roofs = [{ name: 'Telhado 1', points: [] }];
+    this.activeRoofIndex = 0;
+    this.auxLines = [];
     this.pendingLineStart = null;
     this.history = [];
     this.drawLayer = null;
 
     this.initMap();
+  }
+
+  get activeRoof() {
+    return this.roofs[this.activeRoofIndex] || this.roofs[0];
   }
 
   initMap() {
@@ -185,14 +303,13 @@ export class MapPicker {
       icon: pinIcon,
     }).addTo(this.map);
 
-    // Clique no mapa respeita o modo ativo: pin | roof | line
     this.map.on('click', (e) => {
       const lat = Number(e.latlng.lat.toFixed(6));
       const lon = Number(e.latlng.lng.toFixed(6));
 
       if (this.toolMode === 'roof') {
         this.pushHistory();
-        this.roofPoints.push({ lat, lon });
+        this.activeRoof.points.push({ lat, lon });
         this.redrawOverlays();
         this.emitRoofMetrics();
         this.emitToolState();
@@ -208,11 +325,11 @@ export class MapPicker {
           this.pendingLineStart = null;
         }
         this.redrawOverlays();
+        this.emitRoofMetrics();
         this.emitToolState();
         return;
       }
 
-      // Modo 'pin': move o marcador e define o local da instalação
       this.moveTo(lat, lon, true, Math.max(this.map.getZoom(), 18));
       this.onSelectCoords(lat, lon, 'Ponto selecionado no mapa');
     });
@@ -226,6 +343,40 @@ export class MapPicker {
       this.onSelectCoords(lat, lon, 'Marcador ajustado no telhado');
     });
 
+    this.emitToolState();
+  }
+
+  addNewRoof() {
+    this.pushHistory();
+    const nextNum = this.roofs.length + 1;
+    this.roofs.push({ name: `Telhado ${nextNum}`, points: [] });
+    this.activeRoofIndex = this.roofs.length - 1;
+    this.setToolMode('roof');
+    this.emitRoofMetrics();
+    this.emitToolState();
+  }
+
+  selectRoof(index) {
+    if (index < 0 || index >= this.roofs.length) return;
+    this.activeRoofIndex = index;
+    this.redrawOverlays();
+    this.emitToolState();
+  }
+
+  removeRoof(index) {
+    if (this.roofs.length <= 1) {
+      this.pushHistory();
+      this.roofs[0].points = [];
+    } else {
+      this.pushHistory();
+      this.roofs.splice(index, 1);
+      this.roofs.forEach((r, idx) => {
+        r.name = `Telhado ${idx + 1}`;
+      });
+      this.activeRoofIndex = Math.min(this.activeRoofIndex, this.roofs.length - 1);
+    }
+    this.redrawOverlays();
+    this.emitRoofMetrics();
     this.emitToolState();
   }
 
@@ -244,7 +395,11 @@ export class MapPicker {
 
   pushHistory() {
     this.history.push({
-      roofPoints: this.roofPoints.map((p) => ({ ...p })),
+      roofs: this.roofs.map((r) => ({
+        name: r.name,
+        points: r.points.map((p) => ({ ...p })),
+      })),
+      activeRoofIndex: this.activeRoofIndex,
       auxLines: this.auxLines.map((l) => ({ p1: { ...l.p1 }, p2: { ...l.p2 } })),
       pendingLineStart: this.pendingLineStart ? { ...this.pendingLineStart } : null,
     });
@@ -256,7 +411,8 @@ export class MapPicker {
   undo() {
     if (this.history.length === 0) return false;
     const prev = this.history.pop();
-    this.roofPoints = prev.roofPoints;
+    this.roofs = prev.roofs;
+    this.activeRoofIndex = prev.activeRoofIndex;
     this.auxLines = prev.auxLines;
     this.pendingLineStart = prev.pendingLineStart;
     this.redrawOverlays();
@@ -266,11 +422,13 @@ export class MapPicker {
   }
 
   clearDrawing() {
-    if (this.roofPoints.length === 0 && this.auxLines.length === 0 && !this.pendingLineStart) {
+    const hasPoints = this.roofs.some((r) => r.points.length > 0);
+    if (!hasPoints && this.auxLines.length === 0 && !this.pendingLineStart) {
       return;
     }
     this.pushHistory();
-    this.roofPoints = [];
+    this.roofs = [{ name: 'Telhado 1', points: [] }];
+    this.activeRoofIndex = 0;
     this.auxLines = [];
     this.pendingLineStart = null;
     this.redrawOverlays();
@@ -278,25 +436,92 @@ export class MapPicker {
     this.emitToolState();
   }
 
+  getTotalCableDistanceM() {
+    const sum = this.auxLines.reduce((acc, seg) => acc + distanceMeters(seg.p1, seg.p2), 0);
+    return Number(sum.toFixed(1));
+  }
+
   recalculateRoofMetrics() {
+    this.redrawOverlays();
     this.emitRoofMetrics();
   }
 
   emitRoofMetrics() {
-    const metrics = computeRoofMetricsFromLatLngs(this.roofPoints, this.getModuleAreaM2());
-    this.onRoofChange(metrics, {
-      vertexCount: this.roofPoints.length,
-      lineCount: this.auxLines.length,
+    const modArea = this.getModuleAreaM2();
+    const validRoofs = [];
+    this.roofs.forEach((roof, idx) => {
+      const m = computeRoofMetricsFromLatLngs(roof.points, modArea);
+      if (m) {
+        validRoofs.push({ ...m, name: roof.name, index: idx });
+      }
     });
+
+    const totalCableDistanceM = this.getTotalCableDistanceM();
+
+    if (validRoofs.length === 0) {
+      this.onRoofChange(null, {
+        vertexCount: this.activeRoof.points.length,
+        lineCount: this.auxLines.length,
+        totalCableDistanceM,
+      });
+      return;
+    }
+
+    const totalRoofAreaM2 = Number(validRoofs.reduce((s, r) => s + r.totalRoofAreaM2, 0).toFixed(1));
+    const usableAreaM2 = Number(validRoofs.reduce((s, r) => s + r.usableAreaM2, 0).toFixed(1));
+    const perimeterM = Number(validRoofs.reduce((s, r) => s + r.perimeterM, 0).toFixed(1));
+    const maxModulesFit = validRoofs.reduce((s, r) => s + r.maxModulesFit, 0);
+    const packedModulesCount = validRoofs.reduce((s, r) => s + r.packedModulesCount, 0);
+    const primary = validRoofs[0];
+
+    this.onRoofChange(
+      {
+        ok: true,
+        roofCount: validRoofs.length,
+        roofsSummary: validRoofs.map((r) => ({
+          name: r.name,
+          totalRoofAreaM2: r.totalRoofAreaM2,
+          usableAreaM2: r.usableAreaM2,
+          maxModulesFit: r.maxModulesFit,
+          orientation: r.detectedOrientationLabel,
+        })),
+        totalRoofAreaM2,
+        usableAreaM2,
+        perimeterM,
+        dimensionsM: primary.dimensionsM,
+        detectedAzimuthDeg: primary.detectedAzimuthDeg,
+        detectedOrientationLabel:
+          validRoofs.length > 1
+            ? `${primary.detectedOrientationLabel} (+${validRoofs.length - 1} telhado)`
+            : primary.detectedOrientationLabel,
+        recommendedTiltDeg: primary.recommendedTiltDeg,
+        maxModulesFit,
+        packedModulesCount,
+        totalCableDistanceM,
+      },
+      {
+        vertexCount: this.activeRoof.points.length,
+        lineCount: this.auxLines.length,
+        totalCableDistanceM,
+      }
+    );
   }
 
   emitToolState() {
     this.onToolStateChange({
       toolMode: this.toolMode,
       canUndo: this.history.length > 0,
-      vertexCount: this.roofPoints.length,
+      vertexCount: this.activeRoof.points.length,
       lineCount: this.auxLines.length,
       hasPendingLine: Boolean(this.pendingLineStart),
+      totalCableDistanceM: this.getTotalCableDistanceM(),
+      roofs: this.roofs.map((r, idx) => ({
+        index: idx,
+        name: r.name,
+        pointCount: r.points.length,
+        isActive: idx === this.activeRoofIndex,
+      })),
+      activeRoofIndex: this.activeRoofIndex,
     });
   }
 
@@ -304,40 +529,60 @@ export class MapPicker {
     if (!this.drawLayer || typeof window.L === 'undefined') return;
     const L = window.L;
     this.drawLayer.clearLayers();
+    const modArea = this.getModuleAreaM2();
 
-    // 1. Polígono do telhado
-    if (this.roofPoints.length >= 2) {
-      const latlngs = this.roofPoints.map((p) => [p.lat, p.lon]);
-      if (this.roofPoints.length >= 3) {
-        L.polygon(latlngs, {
-          color: '#14452F',
-          weight: 2.5,
-          fillColor: '#1E6B47',
-          fillOpacity: 0.32,
-          interactive: false,
-        }).addTo(this.drawLayer);
-      } else {
-        L.polyline(latlngs, {
-          color: '#14452F',
-          weight: 2.5,
-          dashArray: '5, 5',
-          interactive: false,
-        }).addTo(this.drawLayer);
+    // 1. Desenha todos os telhados + grade real de módulos dentro de cada um
+    this.roofs.forEach((roof, rIdx) => {
+      const pts = roof.points;
+      const isActive = rIdx === this.activeRoofIndex;
+      const strokeColor = isActive ? '#14452F' : '#2C5E46';
+
+      if (pts.length >= 2) {
+        const latlngs = pts.map((p) => [p.lat, p.lon]);
+        if (pts.length >= 3) {
+          L.polygon(latlngs, {
+            color: strokeColor,
+            weight: isActive ? 2.5 : 2,
+            fillColor: '#1E6B47',
+            fillOpacity: isActive ? 0.22 : 0.14,
+            interactive: false,
+          }).addTo(this.drawLayer);
+
+          // Desenha os retângulos reais das placas fotovoltaicas dentro do polígono
+          const metrics = computeRoofMetricsFromLatLngs(pts, modArea);
+          if (metrics && metrics.packedPanelLatLngs.length > 0) {
+            metrics.packedPanelLatLngs.forEach((panelCorners) => {
+              L.polygon(panelCorners, {
+                color: '#FFFFFF',
+                weight: 0.8,
+                fillColor: '#133B5C',
+                fillOpacity: 0.78,
+                interactive: false,
+              }).addTo(this.drawLayer);
+            });
+          }
+        } else {
+          L.polyline(latlngs, {
+            color: strokeColor,
+            weight: 2.5,
+            dashArray: '5, 5',
+            interactive: false,
+          }).addTo(this.drawLayer);
+        }
       }
-    }
 
-    // Vértices numerados do telhado
-    this.roofPoints.forEach((p, idx) => {
-      const icon = L.divIcon({
-        className: 'roof-vertex-pin',
-        html: `<span>${idx + 1}</span>`,
-        iconSize: [20, 20],
-        iconAnchor: [10, 10],
+      pts.forEach((p, idx) => {
+        const icon = L.divIcon({
+          className: `roof-vertex-pin ${isActive ? '' : 'is-secondary'}`,
+          html: `<span>${idx + 1}</span>`,
+          iconSize: [20, 20],
+          iconAnchor: [10, 10],
+        });
+        L.marker([p.lat, p.lon], { icon, interactive: false }).addTo(this.drawLayer);
       });
-      L.marker([p.lat, p.lon], { icon, interactive: false }).addTo(this.drawLayer);
     });
 
-    // 2. Linhas auxiliares com distância em metros
+    // 2. Linhas auxiliares (distância de cabeamento)
     this.auxLines.forEach((seg) => {
       L.polyline(
         [
@@ -374,7 +619,6 @@ export class MapPicker {
       L.marker([midLat, midLon], { icon: labelIcon, interactive: false }).addTo(this.drawLayer);
     });
 
-    // Ponto inicial de linha em andamento
     if (this.pendingLineStart) {
       L.circleMarker([this.pendingLineStart.lat, this.pendingLineStart.lon], {
         radius: 6,
@@ -385,6 +629,31 @@ export class MapPicker {
         interactive: false,
       }).addTo(this.drawLayer);
     }
+  }
+
+  exportState() {
+    return {
+      roofs: this.roofs.map((r) => ({
+        name: r.name,
+        points: r.points.map((p) => ({ ...p })),
+      })),
+      activeRoofIndex: this.activeRoofIndex,
+      auxLines: this.auxLines.map((l) => ({ p1: { ...l.p1 }, p2: { ...l.p2 } })),
+    };
+  }
+
+  importState(saved) {
+    if (!saved || !Array.isArray(saved.roofs) || saved.roofs.length === 0) return;
+    this.roofs = saved.roofs.map((r, idx) => ({
+      name: r.name || `Telhado ${idx + 1}`,
+      points: Array.isArray(r.points) ? r.points : [],
+    }));
+    this.activeRoofIndex = Math.min(Number(saved.activeRoofIndex) || 0, this.roofs.length - 1);
+    this.auxLines = Array.isArray(saved.auxLines) ? saved.auxLines : [];
+    this.pendingLineStart = null;
+    this.redrawOverlays();
+    this.emitRoofMetrics();
+    this.emitToolState();
   }
 
   setLayer(type) {

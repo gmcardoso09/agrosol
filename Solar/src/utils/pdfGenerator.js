@@ -26,12 +26,12 @@ export function downloadSimulationPdf(calc, lead) {
   // Comandos gráficos PDF (página A4: 595 x 842 pt)
   const ops = [];
 
-  // Cabeçalho escuro (azul-petróleo profundo)
-  ops.push('0.03 0.09 0.13 rg');
+  // Cabeçalho verde-agro fechado (#14452F)
+  ops.push('0.08 0.27 0.18 rg');
   ops.push('0 735 595 107 re f');
 
-  // Faixa âmbar-solar
-  ops.push('0.96 0.62 0.04 rg');
+  // Faixa ouro queimado (#B47B12)
+  ops.push('0.71 0.48 0.07 rg');
   ops.push('0 731 595 4 re f');
 
   // Título da marca
@@ -56,7 +56,12 @@ export function downloadSimulationPdf(calc, lead) {
   y -= 15;
   ops.push(`BT /F1 10 Tf 40 ${y} Td (Local / Geometria: ${sanitizePdfText(inputs.location.label)} | Tilt ${inputs.tiltDeg} deg / Azimute ${inputs.azimuthDeg} deg | POA: ${calc.solarGeo.annualPoa} kWh/m2.d) Tj ET`);
   y -= 15;
-  ops.push(`BT /F1 10 Tf 40 ${y} Td (Consumo: ${inputs.effectiveMonthlyKwh.toLocaleString('pt-BR')} kWh/mes | Tarifa: R$ ${inputs.tariff.toFixed(3)}/kWh | Padrao: ${sanitizePdfText(inputs.phaseSpec.label)} | Fonte: ${sanitizePdfText(calc.solarGeo.dataSource)}) Tj ET`);
+  const groupLabel = inputs.tariffGroup === 'A'
+    ? `Grupo A (Ponta R$ ${inputs.peakTariff.toFixed(2)} / FP R$ ${inputs.offPeakTariff.toFixed(2)} | Demanda ${inputs.contractedDemandKw} kW)`
+    : `Grupo B (Tarifa R$ ${inputs.tariff.toFixed(3)}/kWh | Padrao: ${sanitizePdfText(inputs.phaseSpec.label)})`;
+  ops.push(`BT /F1 10 Tf 40 ${y} Td (Consumo: ${inputs.effectiveMonthlyKwh.toLocaleString('pt-BR')} kWh/mes | ${groupLabel}) Tj ET`);
+  y -= 15;
+  ops.push(`BT /F1 10 Tf 40 ${y} Td (Fonte climatica: ${sanitizePdfText(calc.solarGeo.dataSource)} | Sombra: ${inputs.shadingLossPct || 0}% | Cabo medido: ${inputs.cableDistanceM || 0} m) Tj ET`);
 
   // Linha divisória
   y -= 14;
@@ -135,10 +140,10 @@ export function downloadSimulationPdf(calc, lead) {
   ops.push(`BT /F1 8.5 Tf 40 ${y - 12} Td (de ${inputs.phaseSpec.minKwh} kWh. Valores finais confirmados apos visita tecnica presencial no raio de ate 6h de Campinas-SP.) Tj ET`);
 
   // Rodapé
-  ops.push('0.03 0.09 0.13 rg');
+  ops.push('0.08 0.27 0.18 rg');
   ops.push('0 0 595 36 re f');
-  ops.push('0.80 0.88 0.92 rg');
-  ops.push('BT /F1 8.5 Tf 40 14 Td (AgroSol Engenharia Solar | Transforme a conta de luz da sua fazenda em patrimonio de alta performance.) Tj ET');
+  ops.push('0.88 0.93 0.90 rg');
+  ops.push('BT /F1 8.5 Tf 40 14 Td (AgroSol Engenharia Solar | Engenharia fotovoltaica aplicada ao agronegocio.) Tj ET');
 
   const streamContent = ops.join('\n');
 

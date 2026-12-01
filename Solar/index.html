@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="./src/styles/main.css?v=5" />
+  <link rel="stylesheet" href="./src/styles/main.css?v=8" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 </head>
 <body>
@@ -535,7 +535,15 @@
             <div class="wizard-panel-head">
               <span class="wizard-kicker">Etapa 2 de 5</span>
               <h3>Desenhe o contorno do telhado</h3>
-              <p>Clique em cada canto do telhado sobre a imagem de satélite. A área é calculada a partir do terceiro ponto. Use linhas auxiliares para conferir medidas.</p>
+              <p>Clique em cada canto do telhado sobre a imagem de satélite. O sistema encaixa os módulos reais no polígono e permite somar múltiplos telhados ou medir distâncias de cabeamento com linhas.</p>
+            </div>
+
+            <div class="multi-roof-bar" id="multi-roof-bar">
+              <div class="roof-pills" id="roof-pills"></div>
+              <div class="roof-multi-actions">
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-add-roof">+ Adicionar outro telhado</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-remove-roof">Remover atual</button>
+              </div>
             </div>
 
             <div class="map-modeling-bar">
@@ -544,7 +552,7 @@
                   Marcar cantos do telhado
                 </button>
                 <button type="button" class="btn btn-ghost btn-sm" id="btn-map-mode-line" data-map-tool="line">
-                  Adicionar linhas
+                  Adicionar linhas (cabeamento)
                 </button>
               </div>
               <div class="map-tool-actions">
@@ -721,11 +729,46 @@
                 </div>
 
                 <div class="field">
+                  <label><span>Grupo tarifário</span></label>
+                  <div class="segmented" role="tablist" style="margin-bottom:8px;">
+                    <button type="button" id="group-tariff-b" class="active">Grupo B (Convencional)</button>
+                    <button type="button" id="group-tariff-a">Grupo A (Horossazonal)</button>
+                  </div>
+                </div>
+
+                <div class="field" id="group-b-tariff-wrap">
                   <label for="input-tariff">
                     <span>Tarifa (R$/kWh)</span>
                     <strong id="label-tariff-state">Automática — SP</strong>
                   </label>
                   <input type="number" id="input-tariff" class="input" min="0.40" max="2.50" step="0.005" value="0.982" />
+                </div>
+
+                <div id="group-a-tariff-wrap" class="group-a-box" style="display:none;">
+                  <div class="field-row">
+                    <div class="field">
+                      <label for="input-peak-tariff"><span>Tarifa Ponta (R$/kWh)</span></label>
+                      <input type="number" id="input-peak-tariff" class="input" min="0.40" max="4.00" step="0.01" value="1.65" />
+                    </div>
+                    <div class="field">
+                      <label for="input-offpeak-tariff"><span>Fora Ponta (R$/kWh)</span></label>
+                      <input type="number" id="input-offpeak-tariff" class="input" min="0.25" max="2.50" step="0.01" value="0.62" />
+                    </div>
+                  </div>
+                  <div class="field-row">
+                    <div class="field">
+                      <label for="input-peak-share"><span>Consumo Ponta (%)</span></label>
+                      <input type="number" id="input-peak-share" class="input" min="5" max="60" step="1" value="20" />
+                    </div>
+                    <div class="field">
+                      <label for="input-demand-kw"><span>Demanda (kW)</span></label>
+                      <input type="number" id="input-demand-kw" class="input" min="0" max="500" step="5" value="45" />
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="input-demand-tariff"><span>Tarifa Demanda (R$/kW)</span></label>
+                    <input type="number" id="input-demand-tariff" class="input" min="0" max="150" step="1" value="32" />
+                  </div>
                 </div>
 
                 <div class="field">
@@ -798,12 +841,35 @@
                         <input type="number" id="input-pr" class="input" min="70" max="88" step="1" value="80" />
                       </div>
                     </div>
-                    <div class="field">
-                      <label for="input-simult">
-                        <span>Simultaneidade de consumo (%)</span>
-                        <strong id="label-simult">55%</strong>
-                      </label>
-                      <input type="number" id="input-simult" class="input" min="20" max="85" step="5" value="55" />
+                    <div class="field-row">
+                      <div class="field">
+                        <label for="input-simult">
+                          <span>Simultaneidade (%)</span>
+                          <strong id="label-simult">55%</strong>
+                        </label>
+                        <input type="number" id="input-simult" class="input" min="20" max="85" step="5" value="55" />
+                      </div>
+                      <div class="field">
+                        <label for="input-shading">
+                          <span>Perda p/ sombra (%)</span>
+                          <strong id="label-shading">0%</strong>
+                        </label>
+                        <input type="number" id="input-shading" class="input" min="0" max="35" step="1" value="0" />
+                      </div>
+                    </div>
+                    <div class="field-row">
+                      <div class="field">
+                        <label for="input-cable-dist">
+                          <span>Distância cabeamento (m)</span>
+                        </label>
+                        <input type="number" id="input-cable-dist" class="input" min="0" max="500" step="1" value="0" placeholder="Auto das linhas ou manual" />
+                      </div>
+                      <div class="field">
+                        <label for="input-custom-wp">
+                          <span>Custo Turnkey (R$/Wp)</span>
+                        </label>
+                        <input type="number" id="input-custom-wp" class="input" min="0" max="15" step="0.05" value="" placeholder="Auto (mercado)" />
+                      </div>
                     </div>
                   </div>
                 </details>
@@ -840,7 +906,9 @@
 
             <div class="results-actions">
               <button type="button" class="btn btn-primary" id="wizard-pdf-btn">Gerar resumo técnico em PDF</button>
-              <button type="button" class="btn btn-secondary" data-go-tab="reports">Abrir análise financeira detalhada</button>
+              <button type="button" class="btn btn-secondary" id="wizard-share-btn">Copiar link da simulação</button>
+              <button type="button" class="btn btn-ghost" data-go-tab="reports">Abrir análise financeira detalhada</button>
+              <span class="share-feedback" id="wizard-share-msg" aria-live="polite"></span>
             </div>
           </div>
 
@@ -941,6 +1009,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/app.js?v=7"></script>
+  <script type="module" src="./src/app.js?v=8"></script>
 </body>
 </html>

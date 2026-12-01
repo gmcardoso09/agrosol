@@ -53,9 +53,11 @@ function selectInverter(installedKwp) {
  * Estima a faixa de investimento Turnkey (R$) realista para o mercado brasileiro 2026
  * incluindo Engenharia NBR 16690 / 16612 / 17193:2025, ART, Dossiê Pronamp e Kit Autolimpante opcional.
  */
-function estimateInvestment(installedKwp, includeSelfCleaning) {
+function estimateInvestment(installedKwp, includeSelfCleaning, customCostPerWp = null, cableDistanceM = 0) {
   let basePerWp;
-  if (installedKwp <= 4) basePerWp = 3.85;
+  if (Number(customCostPerWp) > 0) {
+    basePerWp = Number(customCostPerWp);
+  } else if (installedKwp <= 4) basePerWp = 3.85;
   else if (installedKwp <= 8) basePerWp = 3.35;
   else if (installedKwp <= 15) basePerWp = 2.95;
   else if (installedKwp <= 30) basePerWp = 2.68;
@@ -66,8 +68,11 @@ function estimateInvestment(installedKwp, includeSelfCleaning) {
   const cleaningKitCost = includeSelfCleaning
     ? Math.round(1800 + installedKwp * 140)
     : 0;
+  // Custo adicional estimado de cabeamento CC/CA + eletroduto acima de 15 m padrão
+  const extraCableM = Math.max(0, Number(cableDistanceM || 0) - 15);
+  const cableExtraCost = extraCableM > 0 ? Math.round(extraCableM * (38 + installedKwp * 0.6)) : 0;
 
-  const mid = Math.round((baseCost + cleaningKitCost) / 100) * 100;
+  const mid = Math.round((baseCost + cleaningKitCost + cableExtraCost) / 100) * 100;
   const min = Math.round((mid * 0.92) / 100) * 100;
   const max = Math.round((mid * 1.09) / 100) * 100;
 
@@ -75,7 +80,10 @@ function estimateInvestment(installedKwp, includeSelfCleaning) {
     min,
     mid,
     max,
+    basePerWp: Number(basePerWp.toFixed(2)),
+    isCustomCost: Number(customCostPerWp) > 0,
     cleaningKitCost,
+    cableExtraCost,
     pricePerWp: Number((mid / (installedKwp * 1000)).toFixed(2)),
   };
 }
@@ -105,13 +113,36 @@ export function calculateSolarSystem(params) {
     performanceRatio = 0.80,
     includeSelfCleaning = true,
     simultaneousRatio = 0.55,
+    // Novos parâmetros (Grupo A, custos editáveis, sombra e cabeamento)
+    tariffGroup = 'B',        // 'B' | 'A'
+    peakTariff = 1.65,
+    offPeakTariff = 0.62,
+    peakSharePct = 20,
+    contractedDemandKw = 45,
+    demandTariffKw = 32,
+    customCostPerWp = null,
+    shadingLossPct = 0,
+    cableDistanceM = 0,
   } = params;
 
   const location = LOCATIONS.find((l) => l.id === locationId) || LOCATIONS[0];
   const safeLat = Number.isFinite(Number(lat)) ? Number(lat) : location.lat;
   const safeLon = Number.isFinite(Number(lon)) ? Number(lon) : location.lon;
-  const safeTariff = Math.max(0.30, Number(tariff) || 0.982);
-  const pr = Math.min(0.92, Math.max(0.60, Number(performanceRatio) || 0.80));
+  const isGroupA = tariffGroup === 'A';
+  const safePeakShare = Math.min(60, Math.max(5, Number(peakSharePct) || 20)) / 100;
+  const safePeakTariff = Math.max(0.40, Number(peakTariff) || 1.65);
+  const safeOffPeakTariff = Math.max(0.25, Number(offPeakTariff) || 0.62);
+  const safeDemandKw = Math.max(0, Number(contractedDemandKw) || 0);
+  const safeDemandTariff = Math.max(0, Number(demandTariffKw) || 0);
+  const blendedGroupATariff = safePeakShare * safePeakTariff + (1 - safePeakShare) * safeOffPeakTariff;
+  const safeTariff = isGroupA ? blendedGroupATariff : Math.max(0.30, Number(tariff) || 0.982);
+
+  const safeShadingPct = Math.min(35, Math.max(0, Number(shadingLossPct) || 0));
+  const safeCableM = Math.max(0, Number(cableDistanceM) || 0);
+  // Queda de tensão / perda ôhmica adicional estimada acima de 20m (~0.025% por metro extra, máx 4%)
+  const cableLossPct = safeCableM > 20 ? Math.min(4, (safeCableM - 20) * 0.025) : 0;
+  const basePr = Math.min(0.92, Math.max(0.60, Number(performanceRatio) || 0.80));
+  const pr = Math.max(0.50, basePr * (1 - safeShadingPct / 100) * (1 - cableLossPct / 100));
   const phaseSpec = GRID_PHASES[phase] || GRID_PHASES.trifasico;
   const safePowerW = Math.min(900, Math.max(250, Math.round(Number(modulePowerW) || 585)));
   const moduleSpec = MODULE_SPECS[safePowerW] || {
@@ -176,9 +207,10 @@ export function calculateSolarSystem(params) {
 
   const currentMonthlyBill = effectiveMonthlyKwh * safeTariff;
 
-  // 4. Desconto do Custo de Disponibilidade (Monofásico 30 / Bifásico 50 / Trifásico 100 kWh)
-  const availabilityKwh = phaseSpec.minKwh;
-  const availabilityCost = availabilityKwh * safeTariff;
+  // 4. Desconto do Custo de Disponibilidade (Grupo B) ou Demanda Contratada (Grupo A)
+  const availabilityKwh = isGroupA ? 0 : phaseSpec.minKwh;
+  const demandFixedCost = isGroupA ? safeDemandKw * safeDemandTariff : 0;
+  const availabilityCost = isGroupA ? demandFixedCost : availabilityKwh * safeTariff;
   const compensableKwh = Math.max(50, effectiveMonthlyKwh - availabilityKwh);
 
   // 5. Dimensionamento de Potência (kWp) e Quantidade Exata de Módulos (arredondada para cima)
@@ -211,18 +243,21 @@ export function calculateSolarSystem(params) {
   const annualGeneration = monthlyData.reduce((s, d) => s + d.generation, 0);
   const monthlyGenerationAvg = Math.round(annualGeneration / 12);
 
-  // 9. Economia Mensal & Anual (Custo de Disponibilidade + Fio B Lei 14.300/2022)
+  // 9. Economia Mensal & Anual (Grupo B: Fio B | Grupo A: Ponta/Fora-Ponta + Demanda fixa)
   const usableGeneration = Math.min(monthlyGenerationAvg, compensableKwh);
   const injectedKwh = usableGeneration * (1 - simultaneousRatio);
-  const fioBMonthlyCost = injectedKwh * safeTariff * 0.28 * 0.60;
+  const fioBMonthlyCost = isGroupA
+    ? injectedKwh * safeOffPeakTariff * 0.22 * 0.60
+    : injectedKwh * safeTariff * 0.28 * 0.60;
 
+  const energyBillBase = currentMonthlyBill + demandFixedCost;
   const monthlySavings = Math.max(0, usableGeneration * safeTariff - fioBMonthlyCost);
-  const newEstimatedBill = Math.max(availabilityCost, currentMonthlyBill - monthlySavings);
+  const newEstimatedBill = Math.max(availabilityCost, energyBillBase - monthlySavings);
   const annualSavings = monthlySavings * 12;
-  const savingsPercent = Math.min(95, Math.round((monthlySavings / currentMonthlyBill) * 100));
+  const savingsPercent = Math.min(95, Math.round((monthlySavings / Math.max(1, energyBillBase)) * 100));
 
   // 10. Investimento Turnkey Estimado e Financiamento Pronamp (8% a.a., 8 anos / 96 meses)
-  const investment = estimateInvestment(installedKwp, includeSelfCleaning);
+  const investment = estimateInvestment(installedKwp, includeSelfCleaning, customCostPerWp, safeCableM);
   const annualRate = 0.08;
   const monthlyRate = annualRate / 12;
   const nMonths = 96;
@@ -302,8 +337,18 @@ export function calculateSolarSystem(params) {
       phaseSpec,
       moduleSpec,
       performanceRatio: pr,
+      basePr,
       includeSelfCleaning,
       simultaneousRatio,
+      tariffGroup,
+      peakTariff: safePeakTariff,
+      offPeakTariff: safeOffPeakTariff,
+      peakSharePct: Math.round(safePeakShare * 100),
+      contractedDemandKw: safeDemandKw,
+      demandTariffKw: safeDemandTariff,
+      shadingLossPct: safeShadingPct,
+      cableDistanceM: safeCableM,
+      cableLossPct: Number(cableLossPct.toFixed(2)),
     },
     solarGeo: {
       dataSource,
