@@ -937,6 +937,45 @@ function renderAddressDropdown(items) {
   });
 }
 
+// Webhook Google Apps Script para gravação automática de leads no Google Sheets
+const LEADS_WEBHOOK_URL =
+  'https://script.google.com/macros/s/AKfycbzAIQPw5vXTKhjB0omJ23hmI_7bTusVtARBbtCcBzkLKmbcZCr6d2ToR18S1WCz9KmEqA/exec';
+
+function sendLeadToGoogleSheets(calc, lead) {
+  if (!LEADS_WEBHOOK_URL || !calc) return;
+  const { inputs, sizing, financial } = calc;
+  const activeRoof = getActiveRoofMetrics();
+
+  const payload = {
+    name: lead.name,
+    whatsapp: lead.whatsapp,
+    email: lead.email || '',
+    locationLabel: inputs.location.label,
+    uf: state.detectedUf || inputs.location.uf || '',
+    coords: `${inputs.lat.toFixed(5)}, ${inputs.lon.toFixed(5)}`,
+    monthlyBill: Math.round(inputs.currentMonthlyBill),
+    monthlyKwh: inputs.effectiveMonthlyKwh,
+    installedKwp: Number(sizing.installedKwp.toFixed(2)),
+    moduleCount: sizing.moduleCount,
+    modulePowerW: inputs.moduleSpec.powerW,
+    roofAreaM2: activeRoof ? activeRoof.usableAreaM2 : sizing.roofAreaM2,
+    investmentMid: financial.investment.mid,
+    monthlySavings: Math.round(financial.monthlySavings),
+    payback: financial.paybackFormatted,
+  };
+
+  // text/plain + no-cors evita preflight OPTIONS (CORS) no Google Apps Script
+  return fetch(LEADS_WEBHOOK_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload),
+    keepalive: true,
+  }).catch(() => {
+    // Não bloqueia o download do PDF se o usuário estiver offline
+  });
+}
+
 // ==================== MODAL DE LEAD & PDF ====================
 function openLeadModal() {
   const modal = document.getElementById('lead-modal');
@@ -1367,6 +1406,7 @@ function bindEvents() {
       email: document.getElementById('lead-email').value.trim(),
     };
     if (!lead.name || !lead.whatsapp) return;
+    sendLeadToGoogleSheets(latestCalc, lead);
     downloadSimulationPdf(latestCalc, lead);
     document.getElementById('form-feedback').classList.add('show');
   });

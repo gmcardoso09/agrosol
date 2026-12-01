@@ -3,6 +3,7 @@
 - **Planilha Google Sheets:** [Abrir Planilha de Leads (AgroSol)](https://docs.google.com/spreadsheets/d/19ljE4v2rGePRsWkntGhiX7mb2zSchDdcFRlkyYv_-fI/edit)
 - **Atalho direto no Windows:** [Planilha_Leads_AgroSol.url](./Planilha_Leads_AgroSol.url)
 - **ID da Planilha:** `19ljE4v2rGePRsWkntGhiX7mb2zSchDdcFRlkyYv_-fI`
+- **Webhook Apps Script (Ativo em `src/app.js`):** `https://script.google.com/macros/s/AKfycbzAIQPw5vXTKhjB0omJ23hmI_7bTusVtARBbtCcBzkLKmbcZCr6d2ToR18S1WCz9KmEqA/exec`
 
 ## Colunas configuradas (`Leads`)
 
