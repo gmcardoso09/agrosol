@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="./src/styles/main.css?v=9" />
+  <link rel="stylesheet" href="./src/styles/main.css?v=10" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 </head>
 <body>
@@ -453,13 +453,13 @@
             <li>
               <button type="button" class="wizard-step-btn" data-step-target="2">
                 <span class="wizard-step-num">2</span>
-                <span class="wizard-step-label">Desenhar o telhado</span>
+                <span class="wizard-step-label">Fonte das medidas</span>
               </button>
             </li>
             <li>
               <button type="button" class="wizard-step-btn" data-step-target="3">
                 <span class="wizard-step-num">3</span>
-                <span class="wizard-step-label">Fonte das medidas</span>
+                <span class="wizard-step-label">Modelar o telhado</span>
               </button>
             </li>
             <li>
@@ -530,43 +530,126 @@
             </div>
           </div>
 
-          <!-- ================= ETAPA 2: DESENHAR O TELHADO ================= -->
+          <!-- ================= ETAPA 2: ESCOLHER FONTE DAS MEDIDAS ================= -->
           <div class="wizard-panel" data-step="2" hidden>
             <div class="wizard-panel-head">
               <span class="wizard-kicker">Etapa 2 de 5</span>
-              <h3>Desenhe o contorno do telhado</h3>
-              <p>Clique em cada canto do telhado sobre a imagem de satélite. O sistema encaixa os módulos reais no polígono e permite somar múltiplos telhados ou medir distâncias de cabeamento com linhas.</p>
+              <h3>Escolha a fonte das medidas do telhado</h3>
+              <p>Selecione como deseja modelar o telhado na etapa seguinte: mapa satélite, foto de drone com detecção automática, arquivo CAD (DXF/DWG) para obras novas ou dimensionais de várias superfícies.</p>
             </div>
 
-            <div class="multi-roof-bar" id="multi-roof-bar">
-              <div class="roof-pills" id="roof-pills"></div>
-              <div class="roof-multi-actions">
-                <button type="button" class="btn btn-secondary btn-sm" id="btn-add-roof">+ Adicionar outro telhado</button>
-                <button type="button" class="btn btn-ghost btn-sm" id="btn-remove-roof">Remover atual</button>
-              </div>
-            </div>
+            <div class="source-options source-options-4" role="radiogroup" aria-label="Fonte das medidas do telhado">
+              <label class="source-option is-selected">
+                <input type="radio" name="roof-source" value="satellite" checked />
+                <span class="source-option-body">
+                  <strong>Satélite (Google Maps)</strong>
+                  <span>Desenhe um ou mais telhados e linhas de cabo direto sobre a imagem de satélite.</span>
+                  <em id="source-sat-status">Nenhum contorno desenhado</em>
+                </span>
+              </label>
 
-            <div class="map-modeling-bar">
-              <div class="map-tool-group" role="group" aria-label="Ferramentas de desenho">
-                <button type="button" class="btn btn-ghost btn-sm" id="btn-map-mode-roof" data-map-tool="roof">
-                  Marcar cantos do telhado
-                </button>
-                <button type="button" class="btn btn-ghost btn-sm" id="btn-map-mode-line" data-map-tool="line">
-                  Adicionar linhas (cabeamento)
-                </button>
-              </div>
-              <div class="map-tool-actions">
-                <button type="button" class="btn btn-ghost btn-sm" id="btn-map-undo" disabled title="Desfazer a última ação (Ctrl+Z)">
-                  Voltar (Ctrl+Z)
-                </button>
-                <button type="button" class="btn btn-ghost btn-sm" id="btn-map-clear">
-                  Limpar desenho
-                </button>
-              </div>
+              <label class="source-option">
+                <input type="radio" name="roof-source" value="drone" />
+                <span class="source-option-body">
+                  <strong>Foto de Drone / Ortofoto</strong>
+                  <span>Detecção automática do contorno do telhado, cotas em metros e áreas restritas.</span>
+                  <em id="source-drone-status">Nenhuma imagem medida</em>
+                </span>
+              </label>
+
+              <label class="source-option">
+                <input type="radio" name="roof-source" value="cad" />
+                <span class="source-option-body">
+                  <strong>Arquivo CAD (DXF / DWG)</strong>
+                  <span>Ideal para casas e galpões novos em planta baixa (leitura de polígonos do projeto).</span>
+                  <em id="source-cad-status">Nenhum arquivo importado</em>
+                </span>
+              </label>
+
+              <label class="source-option">
+                <input type="radio" name="roof-source" value="manual" />
+                <span class="source-option-body">
+                  <strong>Dimensionais (várias superfícies)</strong>
+                  <span>Informe comprimento, largura e orientação de um ou mais telhados e águas.</span>
+                  <em id="source-manual-status">Nenhuma superfície informada</em>
+                </span>
+              </label>
             </div>
           </div>
 
-          <!-- ================= MAPA COMPARTILHADO (ETAPAS 1 E 2) ================= -->
+          <!-- ================= ETAPA 3: MODELAR O TELHADO (CONFORME FONTE) ================= -->
+          <div class="wizard-panel" data-step="3" hidden>
+            <div class="wizard-panel-head">
+              <span class="wizard-kicker">Etapa 3 de 5</span>
+              <h3 id="step3-title">Modelar o telhado</h3>
+              <p id="step3-desc">Desenhe ou importe as superfícies do telhado conforme a fonte escolhida na etapa anterior.</p>
+            </div>
+
+            <!-- Controles da fonte: Satélite -->
+            <div class="source-detail" data-source-detail="satellite">
+              <div class="multi-roof-bar" id="multi-roof-bar">
+                <div class="roof-pills" id="roof-pills"></div>
+                <div class="roof-multi-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-add-roof">+ Adicionar outro telhado</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-remove-roof">Remover atual</button>
+                </div>
+              </div>
+
+              <div class="map-modeling-bar">
+                <div class="map-tool-group" role="group" aria-label="Ferramentas de desenho">
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-map-mode-roof" data-map-tool="roof">
+                    Marcar cantos do telhado
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-map-mode-line" data-map-tool="line">
+                    Adicionar linhas (cabeamento)
+                  </button>
+                </div>
+                <div class="map-tool-actions">
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-map-undo" disabled title="Desfazer a última ação (Ctrl+Z)">
+                    Voltar (Ctrl+Z)
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-map-clear">
+                    Limpar desenho
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Controles da fonte: Foto de Drone / Ortofoto -->
+            <div class="source-detail" data-source-detail="drone" hidden>
+              <div id="roof-analyzer-root"></div>
+            </div>
+
+            <!-- Controles da fonte: Arquivo CAD (DXF / DWG) -->
+            <div class="source-detail" data-source-detail="cad" hidden>
+              <div id="cad-roof-root"></div>
+            </div>
+
+            <!-- Controles da fonte: Dimensionais (várias superfícies) -->
+            <div class="source-detail" data-source-detail="manual" hidden>
+              <div class="manual-measure-box">
+                <div class="manual-multi-head">
+                  <div>
+                    <strong>Superfícies do telhado</strong>
+                    <p>Adicione quantas águas ou telhados existirem na propriedade. As áreas serão somadas automaticamente.</p>
+                  </div>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-add-surface">+ Adicionar superfície</button>
+                </div>
+
+                <div id="manual-surfaces-list" class="manual-surfaces-list"></div>
+
+                <div class="manual-actions">
+                  <button type="button" class="btn btn-primary btn-sm" id="manual-apply-btn">Aplicar superfícies</button>
+                  <span class="manual-msg" id="manual-msg"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Resumo geométrico unificado da Etapa 3 (para Drone, CAD e Manual) -->
+            <div id="roof-source-summary"></div>
+          </div>
+
+          <!-- ================= MAPA COMPARTILHADO (ETAPA 1 E ETAPA 3 SATÉLITE) ================= -->
           <div class="wizard-map-stage" id="wizard-map-stage">
             <div class="map-tool-hint-bar" id="map-tool-hint"></div>
 
@@ -591,7 +674,7 @@
                 <div class="auto-orient-card" id="auto-orient-card">
                   <div class="auto-orient-title">Orientação considerada</div>
                   <p id="auto-orient-desc">
-                    Calculada pela latitude do local. Ao desenhar o telhado, a orientação passa a seguir o contorno marcado.
+                    Calculada pela latitude do local. Ao modelar o telhado, a orientação passa a seguir as superfícies definidas.
                   </p>
                 </div>
 
@@ -599,90 +682,8 @@
               </div>
             </div>
 
-            <!-- Medição em tempo real do contorno (Etapa 2) -->
+            <!-- Medição geométrica em tempo real do contorno no satélite (Etapa 3) -->
             <div id="sat-roof-result-box"></div>
-          </div>
-
-          <!-- ================= ETAPA 3: FONTE DAS MEDIDAS ================= -->
-          <div class="wizard-panel" data-step="3" hidden>
-            <div class="wizard-panel-head">
-              <span class="wizard-kicker">Etapa 3 de 5</span>
-              <h3>Escolha a fonte das medidas do telhado</h3>
-              <p>Defina qual medição será usada no dimensionamento: o contorno desenhado no satélite, uma foto de drone ou medidas informadas.</p>
-            </div>
-
-            <div class="source-options" role="radiogroup" aria-label="Fonte das medidas do telhado">
-              <label class="source-option">
-                <input type="radio" name="roof-source" value="satellite" checked />
-                <span class="source-option-body">
-                  <strong>Medição por satélite</strong>
-                  <span>Usa o contorno desenhado na etapa 2.</span>
-                  <em id="source-sat-status">Nenhum contorno desenhado</em>
-                </span>
-              </label>
-              <label class="source-option">
-                <input type="radio" name="roof-source" value="drone" />
-                <span class="source-option-body">
-                  <strong>Foto de drone ou imagem</strong>
-                  <span>Envie uma imagem aérea e marque os cantos sobre ela.</span>
-                  <em id="source-drone-status">Nenhuma imagem medida</em>
-                </span>
-              </label>
-              <label class="source-option">
-                <input type="radio" name="roof-source" value="manual" />
-                <span class="source-option-body">
-                  <strong>Medidas informadas</strong>
-                  <span>Comprimento e largura medidos em campo ou em projeto.</span>
-                  <em id="source-manual-status">Nenhuma medida informada</em>
-                </span>
-              </label>
-            </div>
-
-            <!-- Detalhe: Satélite -->
-            <div class="source-detail" data-source-detail="satellite">
-              <div id="source-sat-detail"></div>
-            </div>
-
-            <!-- Detalhe: Drone / Imagem -->
-            <div class="source-detail" data-source-detail="drone" hidden>
-              <div id="roof-analyzer-root"></div>
-            </div>
-
-            <!-- Detalhe: Medidas informadas -->
-            <div class="source-detail" data-source-detail="manual" hidden>
-              <div class="manual-measure-box">
-                <div class="manual-grid">
-                  <div class="field">
-                    <label for="manual-length"><span>Comprimento da água do telhado (m)</span></label>
-                    <input type="number" id="manual-length" class="input" min="1" max="500" step="0.1" placeholder="Ex.: 24" />
-                  </div>
-                  <div class="field">
-                    <label for="manual-width"><span>Largura da água do telhado (m)</span></label>
-                    <input type="number" id="manual-width" class="input" min="1" max="200" step="0.1" placeholder="Ex.: 8" />
-                  </div>
-                  <div class="field">
-                    <label for="manual-orientation"><span>Orientação da face</span></label>
-                    <select id="manual-orientation" class="select">
-                      <option value="0">Norte (N)</option>
-                      <option value="45">Nordeste (NE)</option>
-                      <option value="90">Leste (L)</option>
-                      <option value="135">Sudeste (SE)</option>
-                      <option value="180">Sul (S)</option>
-                      <option value="225">Sudoeste (SO)</option>
-                      <option value="270">Oeste (O)</option>
-                      <option value="315">Noroeste (NO)</option>
-                    </select>
-                  </div>
-                </div>
-                <div class="manual-actions">
-                  <button type="button" class="btn btn-primary btn-sm" id="manual-apply-btn">Aplicar medidas</button>
-                  <span class="manual-msg" id="manual-msg"></span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Resumo da medição selecionada -->
-            <div id="roof-source-summary"></div>
           </div>
 
           <!-- ================= ETAPA 4: INFORMAÇÕES E PARÂMETROS ================= -->
@@ -1042,6 +1043,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/app.js?v=9"></script>
+  <script type="module" src="./src/app.js?v=11"></script>
 </body>
 </html>

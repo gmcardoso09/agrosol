@@ -2934,3 +2934,147 @@ summary:focus-visible,
   color: var(--primary);
   align-self: center;
 }
+
+
+/* ==================== ETAPA 2 (4 FONTES) & MULTI-SUPERFÍCIES / CAD ==================== */
+.source-options-4 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.manual-multi-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.manual-multi-head p {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.manual-surfaces-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.surface-row-card {
+  display: grid;
+  grid-template-columns: 1.1fr 0.8fr 0.8fr 1fr 0.7fr auto;
+  gap: 10px;
+  align-items: end;
+  padding: 12px;
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.surface-row-card .field {
+  margin-bottom: 0;
+}
+
+.cad-card {
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 20px;
+}
+
+.cad-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.cad-head h4 {
+  font-size: 1.02rem;
+  color: var(--primary);
+  margin-bottom: 4px;
+}
+
+.cad-head p {
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+  max-width: 680px;
+}
+
+.cad-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  margin-bottom: 12px;
+}
+
+.cad-canvas-wrap {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background-color: #18201C;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+}
+
+#cad-canvas {
+  width: 100%;
+  max-height: 360px;
+  display: block;
+  cursor: pointer;
+}
+
+.cad-poly-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.cad-poly-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.cad-poly-chip.selected {
+  background-color: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.cad-notice {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background-color: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  border-left: 3px solid var(--accent-warm);
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+
+@media (max-width: 900px) {
+  .source-options-4,
+  .surface-row-card {
+    grid-template-columns: 1fr;
+  }
+}
