@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Redirecionando — AgroSol Engenharia</title>
+  <script>
+    (function () {
+      var path = window.location.pathname || '/';
+      var routes = ['simulador', 'localizacao', 'graficos', 'engenharia', 'normas', 'inicio'];
+      var match = path.match(/\/(simulador|localizacao|graficos|engenharia|normas|inicio)\/?$/i);
+      var route = match ? '/' + match[1].toLowerCase() : '/';
+      var base = path.indexOf('/agrosol/Solar') !== -1 ? '/agrosol/Solar/' : '/agrosol/Solar/';
+      window.location.replace(base + '#' + route);
+    })();
+  </script>
+</head>
+<body>
+  <p>Redirecionando para <a href="/agrosol/Solar/">AgroSol Engenharia</a>...</p>
+</body>
+</html>

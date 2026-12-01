@@ -330,6 +330,9 @@ const PATH_TO_TAB = {
   '/normas': 'norms',
 };
 
+const USE_HASH_ROUTING =
+  window.location.hostname.endsWith('github.io') || window.location.protocol === 'file:';
+
 function detectBasePath() {
   let p = (window.location.pathname || '/').replace(/\/index\.html$/i, '').replace(/\/+$/, '');
   for (const route of Object.keys(PATH_TO_TAB)) {
@@ -343,8 +346,13 @@ function detectBasePath() {
 
 const BASE_PATH = detectBasePath();
 
-function getTabFromPathname(pathname) {
-  let normalized = (pathname || '/').replace(/\/index\.html$/i, '').replace(/\/+$/, '');
+function getTabFromCurrentUrl() {
+  const hash = (window.location.hash || '').replace(/^#/, '').replace(/\/+$/, '');
+  if (hash) {
+    const normalizedHash = hash.startsWith('/') ? hash : `/${hash}`;
+    if (PATH_TO_TAB[normalizedHash]) return PATH_TO_TAB[normalizedHash];
+  }
+  let normalized = (window.location.pathname || '/').replace(/\/index\.html$/i, '').replace(/\/+$/, '');
   if (BASE_PATH && normalized.startsWith(BASE_PATH)) {
     normalized = normalized.slice(BASE_PATH.length);
   }
@@ -356,11 +364,18 @@ function switchTab(tabName, { pushHistory = true } = {}) {
   const resolvedTab = TAB_TO_PATH[tabName] ? tabName : 'home';
   state.activeTab = resolvedTab;
 
-  if (pushHistory && window.location.protocol !== 'file:') {
-    const targetPath = `${BASE_PATH}${TAB_TO_PATH[resolvedTab]}`;
-    const currentPath = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
-    if (currentPath !== (targetPath.replace(/\/+$/, '') || '/')) {
-      window.history.pushState({ tab: resolvedTab }, '', targetPath);
+  if (pushHistory) {
+    if (USE_HASH_ROUTING) {
+      const targetHash = `#${TAB_TO_PATH[resolvedTab]}`;
+      if (window.location.hash !== targetHash) {
+        window.history.pushState({ tab: resolvedTab }, '', targetHash);
+      }
+    } else {
+      const targetPath = `${BASE_PATH}${TAB_TO_PATH[resolvedTab]}`;
+      const currentPath = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+      if (currentPath !== (targetPath.replace(/\/+$/, '') || '/')) {
+        window.history.pushState({ tab: resolvedTab }, '', targetPath);
+      }
     }
   }
 
@@ -1376,10 +1391,12 @@ function bindEvents() {
     });
   });
 
-  // Navegação do histórico do navegador (Voltar / Avançar)
+  // Navegação do histórico do navegador (Voltar / Avançar e hashchange no GitHub Pages)
   window.addEventListener('popstate', () => {
-    const tabFromUrl = getTabFromPathname(window.location.pathname);
-    switchTab(tabFromUrl, { pushHistory: false });
+    switchTab(getTabFromCurrentUrl(), { pushHistory: false });
+  });
+  window.addEventListener('hashchange', () => {
+    switchTab(getTabFromCurrentUrl(), { pushHistory: false });
   });
 
   // Modal Triggers + fechamento via Esc
@@ -1417,5 +1434,5 @@ populateLocations();
 applyAutoOrientationFromLocation(state.lat);
 bindEvents();
 updateApp();
-switchTab(getTabFromPathname(window.location.pathname), { pushHistory: false });
+switchTab(getTabFromCurrentUrl(), { pushHistory: false });
 loadNasaClimatologyForCoords(state.lat, state.lon);
